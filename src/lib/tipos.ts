@@ -1,0 +1,18 @@
+export type Evento = { id: string; titulo: string; fecha: string; hora?: string }
+export type Plan = { id: string; texto: string }
+export type Nivel = 'brote' | 'flor' | 'ramo' | 'jardin'
+export type Metodo = 'libre' | 'fecha' | 'codigo'
+export type Regalo = {
+  id: string
+  nivel: Nivel
+  titulo: string
+  metodo: Metodo
+  fecha?: string
+  abierto: boolean
+  entregado: boolean
+  contenido?: string // solo llega si eres quien lo prepara o si ya está abierto
+  codigo?: string
+}
+export type RegaloNuevo = Pick<Regalo, 'nivel' | 'titulo' | 'metodo' | 'fecha' | 'codigo'> & { contenido: string }
+export type Rol = 'autor' | 'pareja'
+export type Tabla = 'eventos' | 'planes' | 'regalos'

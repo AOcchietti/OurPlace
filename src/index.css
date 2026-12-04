@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+/* Colores de la app: cámbialos aquí y cambian en todas las pantallas */
+@theme {
+  --color-fondo: #fdf6f5;
+  --color-tinta: #4a2f38;
+  --color-suave: #85616c;
+  --color-borde: #f0dde1;
+  --color-rosa-claro: #f6dce2;
+  --color-rosa: #a8465f;
+  --color-salvia-claro: #e4ece1;
+  --color-salvia: #45603f;
+  --font-titulo: Georgia, "Times New Roman", serif;
+}
+
+body {
+  background: var(--color-fondo);
+  color: var(--color-tinta);
+  -webkit-tap-highlight-color: transparent;
+}
