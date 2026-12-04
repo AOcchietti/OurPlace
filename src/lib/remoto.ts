@@ -21,8 +21,49 @@ type Fila = Omit<Regalo, 'abierto' | 'contenido' | 'codigo' | 'fecha'> & {
   regalo_secretos: Secreto | Secreto[] | null
 }
 
+const DURACION = 60 * 60 * 24 // segundos que vale cada enlace de foto
+
 export function datosRemotos(db: SupabaseClient): Datos {
+  // Se reutilizan los enlaces para no volver a descargar las fotos cada vez
+  const enlaces = new Map<string, { url: string; caduca: number }>()
+
+  async function firmar(rutas: string[]) {
+    const faltan = rutas.filter((r) => (enlaces.get(r)?.caduca ?? 0) < Date.now())
+    if (!faltan.length) return
+    const firmados = await pedir(db.storage.from('fotos').createSignedUrls(faltan, DURACION))
+    for (const f of firmados ?? []) {
+      if (f.path && f.signedUrl) enlaces.set(f.path, { url: f.signedUrl, caduca: Date.now() + (DURACION - 3600) * 1000 })
+    }
+  }
+
   return {
+    fotos: async () => {
+      const filas = ((await pedir(db.from('fotos').select('id, ruta, mini').order('creado_en', { ascending: false }))) ??
+        []) as { id: string; ruta: string; mini: string }[]
+      await firmar(filas.flatMap((f) => [f.ruta, f.mini]))
+      return filas.map((f) => ({ id: f.id, url: enlaces.get(f.ruta)?.url ?? '', mini: enlaces.get(f.mini)?.url ?? '' }))
+    },
+    subirFoto: async (grande, mini) => {
+      const nombre = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+      const ruta = `${nombre}.jpg`
+      const rutaMini = `${nombre}-mini.jpg`
+      const carpeta = db.storage.from('fotos')
+      const opciones = { contentType: 'image/jpeg', cacheControl: '31536000' }
+      try {
+        await pedir(carpeta.upload(ruta, grande, opciones))
+        await pedir(carpeta.upload(rutaMini, mini, opciones))
+        await pedir(db.from('fotos').insert({ ruta, mini: rutaMini }))
+      } catch (error) {
+        await carpeta.remove([ruta, rutaMini]) // no dejar archivos sueltos
+        throw error
+      }
+    },
+    borrarFoto: async (id) => {
+      const fila = (await pedir(db.from('fotos').select('ruta, mini').eq('id', id).single())) as { ruta: string; mini: string }
+      await pedir(db.storage.from('fotos').remove([fila.ruta, fila.mini]))
+      await pedir(db.from('fotos').delete().eq('id', id))
+    },
+
     eventos: async () => {
       const filas = await pedir(db.from('eventos').select('*'))
       return (filas ?? []).map((e) => ({ ...e, hora: e.hora ?? undefined }))

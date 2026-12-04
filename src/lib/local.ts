@@ -1,6 +1,7 @@
 // Modo de prueba: todo se guarda en este dispositivo. No protege nada.
 import { aTexto } from './fechas'
 import type { Datos } from './datos'
+import { borrarFoto, listarFotos, subirFoto } from './fotosLocales'
 import type { Evento, Plan, Regalo, Tabla } from './tipos'
 
 function leer<T>(tabla: Tabla, inicial: T[] = []): T[] {
@@ -50,6 +51,10 @@ export const datosLocales: Datos = {
     cambiarRegalo(x, { abierto: true })
     return true
   },
+
+  fotos: listarFotos,
+  subirFoto,
+  borrarFoto,
 
   escuchar: () => () => {},
 }

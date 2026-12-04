@@ -29,7 +29,8 @@ Para instalarla de verdad habrá que publicarla (Vercel).
 Hazlo con la cuenta que quieras usar solo para esto.
 
 1. En https://supabase.com crea un proyecto nuevo (región de Europa, por ejemplo París).
-2. **SQL Editor**: pega todo `supabase/esquema.sql` y pulsa Run.
+2. **SQL Editor**: pega todo `supabase/esquema.sql` y pulsa Run. Después, en una consulta
+   nueva, haz lo mismo con `supabase/fotos.sql`.
 3. **Authentication > Sign In / Providers**: desactiva "Allow new users to sign up".
 4. **Authentication > Users > Add user > Create new user**: crea tu usuario y el suyo,
    marcando "Auto Confirm User".
@@ -50,10 +51,10 @@ El plan gratuito pausa el proyecto tras una semana sin uso; se reactiva desde la
 - `supabase/`: tablas y reglas de quién puede ver qué
 
 ## Estado
-- Funciona: inicio, calendario, regalos por niveles (libre, por fecha o con código)
+- Funciona: inicio con pase de fotos, galería, calendario, regalos por niveles (libre, por fecha o con código)
   y ruleta editable.
 - Con Supabase: login y datos compartidos (pendiente de probar con un proyecto real).
-- Pendiente: publicar, cartas, galería, memory, ajedrez, mapa, preguntas y chat.
+- Pendiente: publicar, cartas, memory, ajedrez, mapa, preguntas y chat.
 
 Sin `.env.local` la app está en modo de prueba: todo se queda en el dispositivo y
 no protege nada. Los regalos de prueba **no se pasan** a Supabase, así que escribe

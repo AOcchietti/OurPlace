@@ -11,7 +11,7 @@ const secciones = [
 
 export function Barra() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 border-t border-borde bg-fondo pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-borde bg-fondo pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto flex max-w-md">
         {secciones.map(({ ruta, nombre, Icono }) => (
           <NavLink

@@ -2,6 +2,7 @@ import { IconCalendar, IconGift, IconMail } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
 import { Fila } from '../components/Fila'
 import { Pantalla } from '../components/Pantalla'
+import { PaseFotos } from '../components/PaseFotos'
 import { config } from '../config'
 import { ordenarEventos, useLista } from '../lib/datos'
 import { aTexto, diasHasta, fechaLarga } from '../lib/fechas'
@@ -58,6 +59,7 @@ export function Inicio() {
         />
       </Link>
       <Fila icono={<IconMail size={20} />} color="bg-salvia-claro text-salvia" titulo="Ábreme cuando…" detalle="Próximamente" />
+      <PaseFotos />
       {salir && <button onClick={salir} className="mt-4 text-sm text-suave underline">Cerrar sesión</button>}
     </Pantalla>
   )

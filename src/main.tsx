@@ -5,9 +5,9 @@ import { Acceso } from './components/Acceso'
 import { Barra } from './components/Barra'
 import './index.css'
 import { Calendario } from './pages/Calendario'
+import { Galeria } from './pages/Galeria'
 import { Inicio } from './pages/Inicio'
 import { Juegos } from './pages/Juegos'
-import { Proximamente } from './pages/Proximamente'
 import { Regalos } from './pages/Regalos'
 
 createRoot(document.getElementById('root')!).render(
@@ -18,7 +18,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/" element={<Inicio />} />
           <Route path="/regalos" element={<Regalos />} />
           <Route path="/calendario" element={<Calendario />} />
-          <Route path="/galeria" element={<Proximamente titulo="Galería" />} />
+          <Route path="/galeria" element={<Galeria />} />
           <Route path="/juegos" element={<Juegos />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

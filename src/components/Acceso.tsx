@@ -1,3 +1,4 @@
+import { IconEye, IconEyeOff, IconFlower } from '@tabler/icons-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { config } from '../config'
 import { boton, botonSuave, campo, tarjeta } from '../lib/estilos'
@@ -60,6 +61,7 @@ function Entrar() {
   const [clave, setClave] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [verClave, setVerClave] = useState(false)
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
@@ -70,13 +72,25 @@ function Entrar() {
   }
 
   return (
-    <Pantalla antetitulo="Solo para nosotros" titulo={config.nombreApp}>
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-5 px-6 py-10">
+      <header className="flex flex-col items-center gap-2 text-center">
+        <span className="flex size-20 items-center justify-center rounded-full bg-rosa-claro text-rosa">
+          <IconFlower size={40} stroke={1.4} aria-hidden />
+        </span>
+        <h1 className="font-titulo text-3xl">{config.nombreApp}</h1>
+        <p className="text-sm text-suave">Solo para nosotros dos</p>
+      </header>
       <form onSubmit={enviar} className={`${tarjeta} flex flex-col gap-3`}>
         <input className={campo} type="email" autoComplete="username" required placeholder="Correo" aria-label="Correo" value={correo} onChange={(e) => setCorreo(e.target.value)} />
-        <input className={campo} type="password" autoComplete="current-password" required placeholder="Contraseña" aria-label="Contraseña" value={clave} onChange={(e) => setClave(e.target.value)} />
+        <div className="relative">
+          <input className={`${campo} pr-11`} type={verClave ? 'text' : 'password'} autoComplete="current-password" autoCapitalize="none" autoCorrect="off" required placeholder="Contraseña" aria-label="Contraseña" value={clave} onChange={(e) => setClave(e.target.value)} />
+          <button type="button" onClick={() => setVerClave(!verClave)} className="absolute inset-y-0 right-0 px-3 text-suave" aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
+            {verClave ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+          </button>
+        </div>
         {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
-        <button className={boton} disabled={enviando}>Entrar</button>
+        <button className={boton} disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
       </form>
-    </Pantalla>
+    </main>
   )
 }

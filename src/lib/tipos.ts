@@ -15,4 +15,5 @@ export type Regalo = {
 }
 export type RegaloNuevo = Pick<Regalo, 'nivel' | 'titulo' | 'metodo' | 'fecha' | 'codigo'> & { contenido: string }
 export type Rol = 'autor' | 'pareja'
-export type Tabla = 'eventos' | 'planes' | 'regalos'
+export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos'
+export type Foto = { id: string; url: string; mini: string }

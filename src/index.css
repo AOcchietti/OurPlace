@@ -18,3 +18,11 @@ body {
   color: var(--color-tinta);
   -webkit-tap-highlight-color: transparent;
 }
+
+@keyframes aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aparecer { animation: aparecer 1.2s ease-in; }
+}
