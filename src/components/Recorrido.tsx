@@ -1,5 +1,5 @@
 import { IconArrowLeft, IconCamera, IconCrown, IconDeviceTv, IconGift, IconHeart, IconMapPin, IconTrophy, IconX } from '@tabler/icons-react'
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { config } from '../config'
 import { datos } from '../lib/datos'
 import { boton, botonSuave, campo } from '../lib/estilos'
@@ -7,6 +7,7 @@ import { festejar, marcarFestejado } from '../lib/festejo'
 import { reducir } from '../lib/imagen'
 import type { Rol } from '../lib/tipos'
 import { Avatar } from './Avatar'
+import { ElegirFoto } from './ElegirFoto'
 import { Escurridizo } from './Escurridizo'
 import { Romper } from './Romper'
 
@@ -88,10 +89,7 @@ export function Recorrido({ rol, prueba, alTerminar }: { rol: Rol; prueba?: bool
     alTerminar()
   }
 
-  async function elegirFoto(e: ChangeEvent<HTMLInputElement>) {
-    const archivo = e.target.files?.[0]
-    e.target.value = ''
-    if (!archivo) return
+  async function elegirFoto([archivo]: File[]) {
     try {
       const reducida = await reducir(archivo, 480, 0.85)
       setFoto(reducida)
@@ -215,18 +213,19 @@ export function Recorrido({ rol, prueba, alTerminar }: { rol: Rol; prueba?: bool
             <h1 className="font-titulo text-3xl">Ponele cara a tu perfil</h1>
             <p className="text-suave">Una foto para tu carnet del rincón.</p>
           </div>
-          <label className="mx-auto mt-4 flex size-44 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-rosa bg-rosa-claro text-rosa">
+          <div className="mx-auto my-4 flex size-44 items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-rosa bg-rosa-claro text-rosa">
             {vista ? (
-              <img src={vista} alt="Tu foto" className="pop size-full object-cover" />
+              <img key={vista} src={vista} alt="Tu foto" className="pop size-full object-cover" />
             ) : (
-              <span className="flex flex-col items-center gap-1 text-sm">
-                <IconCamera size={34} stroke={1.4} aria-hidden />
-                Elegir foto
-              </span>
+              <IconCamera size={44} stroke={1.2} aria-hidden />
             )}
-            <input type="file" accept="image/*" className="sr-only" onChange={elegirFoto} aria-label="Elegir foto de perfil" />
-          </label>
-          {vista && <p className="text-center text-sm text-suave">Tocá la foto para cambiarla.</p>}
+          </div>
+          <ElegirFoto
+            textoCamara={vista ? 'Sacar otra' : 'Sacar una selfie'}
+            textoGaleria={vista ? 'Elegir otra' : 'De la galería'}
+            selfie
+            alElegir={elegirFoto}
+          />
         </>
       )
       break

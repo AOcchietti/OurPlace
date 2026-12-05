@@ -1,8 +1,8 @@
-import { IconChevronLeft, IconChevronRight, IconPhotoPlus, IconTrash, IconX } from '@tabler/icons-react'
-import { useState, type ChangeEvent } from 'react'
+import { IconChevronLeft, IconChevronRight, IconTrash, IconX } from '@tabler/icons-react'
+import { useState } from 'react'
+import { ElegirFoto } from '../components/ElegirFoto'
 import { Pantalla } from '../components/Pantalla'
 import { datos, useLista } from '../lib/datos'
-import { boton } from '../lib/estilos'
 import { reducir } from '../lib/imagen'
 
 export function Galeria() {
@@ -12,11 +12,7 @@ export function Galeria() {
   const indice = lista.findIndex((f) => f.id === abierta)
   const foto = lista[indice]
 
-  async function elegir(e: ChangeEvent<HTMLInputElement>) {
-    const input = e.target
-    const archivos = Array.from(input.files ?? [])
-    input.value = ''
-    if (!archivos.length) return
+  async function subir(archivos: File[]) {
     await hacer(async () => {
       for (const [i, archivo] of archivos.entries()) {
         setSubiendo(`Subiendo ${i + 1} de ${archivos.length}…`)
@@ -36,11 +32,8 @@ export function Galeria() {
 
   return (
     <Pantalla antetitulo="Nuestros momentos" titulo="Galería">
-      <label className={`${boton} flex cursor-pointer items-center justify-center gap-2 ${subiendo ? 'pointer-events-none opacity-60' : ''}`}>
-        <IconPhotoPlus size={20} aria-hidden />
-        {subiendo || 'Agregar fotos'}
-        <input type="file" accept="image/*" multiple className="sr-only" onChange={elegir} disabled={!!subiendo} />
-      </label>
+      <ElegirFoto textoCamara="Sacar foto" textoGaleria="Elegir fotos" multiple ocupado={!!subiendo} alElegir={subir} />
+      {subiendo && <p aria-live="polite" className="text-center text-sm text-suave">{subiendo}</p>}
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
       {!cargando && !lista.length && <p className="text-center text-sm text-suave">Todavía no hay fotos.</p>}
 
