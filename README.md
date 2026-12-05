@@ -40,7 +40,8 @@ Para instalarla de verdad hay que publicarla (Vercel).
 7. Copiá `.env.example` como `.env.local`, completá los dos valores y reiniciá `npm run dev`.
 
 **Si ya tenías Supabase conectado**, cada vez que aparece un archivo nuevo en `supabase/`
-hay que ejecutarlo una vez en el SQL Editor (el último es `perfiles.sql`).
+hay que ejecutarlo en el SQL Editor. `cartas-y-records.sql` y `perfiles.sql` se pueden
+ejecutar de nuevo sin problema si no te acordás si ya lo hiciste.
 `miembros.sql` no se vuelve a ejecutar.
 
 Al publicar en Vercel hay que cargar esas dos variables en *Environment Variables*.
