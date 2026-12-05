@@ -27,22 +27,25 @@ Para instalarla de verdad hay que publicarla (Vercel).
 
 ## Conectar Supabase (para compartir entre los dos celulares)
 1. En https://supabase.com creá un proyecto nuevo (región de Europa, por ejemplo París).
-2. **SQL Editor**: pegá y ejecutá (Run), de a uno y en este orden:
-   `supabase/esquema.sql`, `supabase/fotos.sql`, `supabase/cartas-y-records.sql`
-   y `supabase/perfiles.sql`.
-3. **Authentication > Sign In / Providers**: desactivá "Allow new users to sign up".
-4. **Authentication > Users > Add user > Create new user**: creá tu usuario y el de ella,
-   marcando "Auto Confirm User".
-5. Pegá `supabase/miembros.sql` en el SQL Editor, cambiá ahí los mails (el tuyo es el
-   `autor`) y ejecutalo. Tienen que salir dos filas. No guardes los mails en el archivo.
-6. Botón **Connect** (o Project Settings > API Keys): copiá la *Project URL* y la
+2. **SQL Editor**: pegá y ejecutá (Run), de a uno y en este orden, los archivos de la
+   carpeta `supabase/`: `esquema.sql`, `fotos.sql`, `cartas-y-records.sql`, `perfiles.sql`
+   y `registro.sql`.
+3. Opcional, pero recomendado: para que solo ella pueda crear la segunda cuenta, ejecutá
+   esto con su mail entre las comillas:
+
+       update privado.ajustes set valor = 'su-mail@ejemplo.com' where clave = 'mail_de_ella';
+
+4. **Authentication > Sign In / Providers**: activá "Allow new users to sign up" y, en
+   **Email**, desactivá "Confirm email".
+5. Botón **Connect** (o Project Settings > API Keys): copiá la *Project URL* y la
    *publishable key*. La *secret* / *service_role* no la copies nunca acá.
-7. Copiá `.env.example` como `.env.local`, completá los dos valores y reiniciá `npm run dev`.
+6. Copiá `.env.example` como `.env.local`, completá los dos valores y reiniciá `npm run dev`.
+7. Abrí la app y tocá **Creá tu cuenta**: la primera cuenta que se crea es la tuya y la
+   segunda, la de ella. Una tercera ya no se puede crear.
 
 **Si ya tenías Supabase conectado**, cada vez que aparece un archivo nuevo en `supabase/`
-hay que ejecutarlo en el SQL Editor. `cartas-y-records.sql` y `perfiles.sql` se pueden
-ejecutar de nuevo sin problema si no te acordás si ya lo hiciste.
-`miembros.sql` no se vuelve a ejecutar.
+hay que ejecutarlo en el SQL Editor. Todos menos `esquema.sql` y `fotos.sql` se pueden
+volver a ejecutar sin problema si no te acordás si ya lo hiciste.
 
 Al publicar en Vercel hay que cargar esas dos variables en *Environment Variables*.
 El plan gratis pausa el proyecto después de una semana sin uso; se reactiva desde la web.
@@ -60,7 +63,7 @@ El plan gratis pausa el proyecto después de una semana sin uso; se reactiva des
 - Funciona: bienvenida interactiva con carnet, festejos al abrir la app, inicio con pase
   de fotos, galería, calendario, cartas "Abrime cuando…", memory, regalos por niveles
   (libre, por fecha o con código) y ruleta editable.
-- Con Supabase: login y datos compartidos entre los dos celulares.
+- Con Supabase: registro (máximo dos cuentas), login y datos compartidos entre los dos celulares.
 - Pendiente: publicar, editar el perfil, ajedrez, mapa, preguntas y chat.
 
 Sin `.env.local` la app está en modo de prueba: todo queda en el dispositivo y no protege
