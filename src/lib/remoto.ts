@@ -1,10 +1,10 @@
 // Datos compartidos en Supabase. Quién puede ver qué lo deciden las reglas de supabase/esquema.sql
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Datos } from './datos'
-import type { Regalo } from './tipos'
+import type { Perfil, Regalo } from './tipos'
 
-const FALTA = 'A la base de datos le falta un paso: ejecuta en Supabase el archivo nuevo de la carpeta supabase (lo explica el README).'
-const FALLO = 'No se ha podido conectar. Revisa tu conexión y vuelve a intentarlo.'
+const FALTA = 'A la base de datos le falta un paso: ejecutá en Supabase el archivo nuevo de la carpeta supabase (lo explica el README).'
+const FALLO = 'No se pudo conectar. Revisá tu conexión y probá de nuevo.'
 
 async function pedir<T>(consulta: PromiseLike<{ data: T; error: unknown }>): Promise<T> {
   const { data, error } = await consulta
@@ -25,6 +25,7 @@ type Fila = Omit<Regalo, 'abierto' | 'contenido' | 'codigo' | 'fecha'> & {
 }
 
 const DURACION = 60 * 60 * 24 // segundos que vale cada enlace de foto
+const JPEG = { contentType: 'image/jpeg', cacheControl: '31536000' }
 
 export function datosRemotos(db: SupabaseClient): Datos {
   // Se reutilizan los enlaces para no volver a descargar las fotos cada vez
@@ -40,6 +41,34 @@ export function datosRemotos(db: SupabaseClient): Datos {
   }
 
   return {
+    perfiles: async () => {
+      type FilaPerfil = Omit<Perfil, 'foto' | 'desde' | 'titulo' | 'siente' | 'busca'> & {
+        titulo: string | null; siente: string | null; busca: string[] | null; foto: string | null; creado_en: string
+      }
+      const filas = ((await pedir(db.from('perfiles').select('rol, nombre, titulo, siente, busca, foto, creado_en'))) ?? []) as FilaPerfil[]
+      await firmar(filas.flatMap((f) => (f.foto ? [f.foto] : [])))
+      return filas.map((f) => ({
+        rol: f.rol, nombre: f.nombre, titulo: f.titulo ?? undefined, siente: f.siente ?? undefined,
+        busca: f.busca ?? [], foto: f.foto ? enlaces.get(f.foto)?.url : undefined, desde: f.creado_en,
+      }))
+    },
+    guardarPerfil: async (p, foto) => {
+      const carpeta = db.storage.from('fotos')
+      const antes = (await pedir(db.from('perfiles').select('foto').eq('rol', p.rol).maybeSingle())) as { foto: string | null } | null
+      const ruta = foto ? `perfil-${p.rol}-${Date.now()}.jpg` : undefined
+      if (ruta) await pedir(carpeta.upload(ruta, foto!, JPEG))
+      try {
+        await pedir(db.from('perfiles').upsert({
+          rol: p.rol, nombre: p.nombre, titulo: p.titulo ?? null, siente: p.siente ?? null, busca: p.busca,
+          ...(ruta ? { foto: ruta } : {}),
+        }))
+      } catch (error) {
+        if (ruta) await carpeta.remove([ruta])
+        throw error
+      }
+      if (ruta && antes?.foto) await carpeta.remove([antes.foto]) // la foto vieja ya no se usa
+    },
+
     cartas: async () => {
       const filas = ((await pedir(db.from('cartas').select('id, cuando, contenido, abierta_en').order('creado_en'))) ??
         []) as { id: string; cuando: string; contenido: string; abierta_en: string | null }[]
@@ -64,10 +93,9 @@ export function datosRemotos(db: SupabaseClient): Datos {
       const ruta = `${nombre}.jpg`
       const rutaMini = `${nombre}-mini.jpg`
       const carpeta = db.storage.from('fotos')
-      const opciones = { contentType: 'image/jpeg', cacheControl: '31536000' }
       try {
-        await pedir(carpeta.upload(ruta, grande, opciones))
-        await pedir(carpeta.upload(rutaMini, mini, opciones))
+        await pedir(carpeta.upload(ruta, grande, JPEG))
+        await pedir(carpeta.upload(rutaMini, mini, JPEG))
         await pedir(db.from('fotos').insert({ ruta, mini: rutaMini }))
       } catch (error) {
         await carpeta.remove([ruta, rutaMini]) // no dejar archivos sueltos

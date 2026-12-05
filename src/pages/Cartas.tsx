@@ -5,16 +5,17 @@ import { Pantalla } from '../components/Pantalla'
 import { datos, useLista } from '../lib/datos'
 import { boton, botonSuave, campo, tarjeta } from '../lib/estilos'
 import { diaDe } from '../lib/fechas'
+import { festejar } from '../lib/festejo'
 import { useSesion } from '../lib/sesion'
 import type { Carta } from '../lib/tipos'
 
 const ideas = [
   'estés triste',
-  'me eches de menos',
+  'me extrañes',
   'no puedas dormir',
   'necesites reírte',
   'tengas un mal día',
-  'estés enfadada conmigo',
+  'estés enojada conmigo',
   'quieras saber cuánto te quiero',
 ]
 
@@ -26,7 +27,9 @@ export function Cartas() {
 
   async function abrir(c: Carta) {
     setLeyendo(c)
-    if (!soyAutor && !c.abiertaEn) await hacer(() => datos.abrirCarta(c.id))
+    if (soyAutor || c.abiertaEn) return
+    festejar('corazones')
+    await hacer(() => datos.abrirCarta(c.id))
   }
 
   const cerradas = lista.filter((c) => !c.abiertaEn)
@@ -37,7 +40,7 @@ export function Cartas() {
   ]
 
   return (
-    <Pantalla volver={{ a: '/', texto: 'Inicio' }} antetitulo={soyAutor ? 'Cartas para ella' : 'Cartas para ti'} titulo="Ábreme cuando…">
+    <Pantalla volver={{ a: '/', texto: 'Inicio' }} antetitulo={soyAutor ? 'Cartas para ella' : 'Cartas para vos'} titulo="Abrime cuando…">
       <CambiarRol />
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
       {soyAutor && <Escribir hacer={hacer} />}
@@ -58,7 +61,7 @@ export function Cartas() {
                     <span className="block text-sm text-suave">
                       {soyAutor
                         ? c.abiertaEn ? `La abrió el ${diaDe(c.abiertaEn)}` : 'Sin abrir'
-                        : c.abiertaEn ? `Abierta el ${diaDe(c.abiertaEn)}` : 'Ábrela solo cuando toque'}
+                        : c.abiertaEn ? `Abierta el ${diaDe(c.abiertaEn)}` : 'Abrila solo cuando sea el momento'}
                     </span>
                   </span>
                 </button>
@@ -91,7 +94,7 @@ function Lectura({ carta, cerrar }: { carta: Carta; cerrar: () => void }) {
         <button onClick={cerrar} className="absolute top-3 right-3 p-2 text-suave" aria-label="Cerrar">
           <IconX size={20} />
         </button>
-        <h2 id="titulo-carta" className="pr-6 font-titulo text-xl text-rosa">Ábreme cuando {carta.cuando}</h2>
+        <h2 id="titulo-carta" className="pr-6 font-titulo text-xl text-rosa">Abrime cuando {carta.cuando}</h2>
         <p className="font-titulo text-lg leading-relaxed break-words whitespace-pre-wrap">{carta.contenido}</p>
       </article>
     </div>
@@ -109,7 +112,7 @@ function Escribir({ hacer }: { hacer: (accion: () => Promise<unknown>) => Promis
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
-    if (!cuando.trim()) return setAviso('Completa "Ábreme cuando…".')
+    if (!cuando.trim()) return setAviso('Completá "Abrime cuando…".')
     if (!contenido.trim()) return setAviso('La carta está vacía.')
     setAviso('')
     setGuardando(true)
@@ -124,8 +127,8 @@ function Escribir({ hacer }: { hacer: (accion: () => Promise<unknown>) => Promis
   return (
     <form onSubmit={enviar} className={`${tarjeta} flex flex-col gap-3`}>
       <label className="text-sm text-suave">
-        Ábreme cuando…
-        <input className={campo} value={cuando} onChange={(e) => setCuando(e.target.value)} maxLength={60} placeholder="me eches de menos" />
+        Abrime cuando…
+        <input className={campo} value={cuando} onChange={(e) => setCuando(e.target.value)} maxLength={60} placeholder="me extrañes" />
       </label>
       <div className="flex flex-wrap gap-1.5" aria-label="Ideas">
         {ideas.map((i) => (

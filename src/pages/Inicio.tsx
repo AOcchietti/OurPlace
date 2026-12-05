@@ -1,5 +1,6 @@
 import { IconCalendar, IconGift, IconMail } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
+import { Avatar } from '../components/Avatar'
 import { Fila } from '../components/Fila'
 import { Pantalla } from '../components/Pantalla'
 import { PaseFotos } from '../components/PaseFotos'
@@ -11,7 +12,7 @@ import { supabase } from '../lib/supabase'
 
 function saludo() {
   const h = new Date().getHours()
-  if (h >= 6 && h < 13) return 'Buenos días'
+  if (h >= 6 && h < 13) return 'Buen día'
   if (h >= 13 && h < 21) return 'Buenas tardes'
   return 'Buenas noches'
 }
@@ -21,26 +22,39 @@ export function Inicio() {
   const eventos = useLista('eventos')
   const regalos = useLista('regalos')
   const cartas = useLista('cartas')
+  const perfiles = useLista('perfiles')
+  const mio = perfiles.lista.find((p) => p.rol === rol)
+  const suyo = perfiles.lista.find((p) => p.rol !== rol)
   const cartasCerradas = cartas.lista.filter((c) => !c.abiertaEn).length
   const proximo = ordenarEventos(eventos.lista).find((e) => e.fecha >= aTexto(new Date()))
   const cerrados = regalos.lista.filter((r) => !r.abierto).length
   const { fecha, texto } = config.cuentaAtras
   const dias = diasHasta(fecha)
-  const error = eventos.error || regalos.error || cartas.error
+  const error = eventos.error || regalos.error || cartas.error || perfiles.error
 
   const textoRegalos =
-    cerrados === 0 ? 'Descubre los niveles'
+    cerrados === 0 ? 'Descubrí los niveles'
     : rol === 'autor' ? `${cerrados} sin abrir`
-    : cerrados === 1 ? 'Tienes 1 regalo por abrir' : `Tienes ${cerrados} regalos por abrir`
+    : cerrados === 1 ? 'Tenés 1 regalo para abrir' : `Tenés ${cerrados} regalos para abrir`
 
   const textoCartas =
     rol === 'autor'
-      ? cartas.lista.length ? `${cartas.lista.length} escritas, ${cartasCerradas} sin abrir` : 'Escribe la primera'
+      ? cartas.lista.length ? `${cartas.lista.length} escritas, ${cartasCerradas} sin abrir` : 'Escribí la primera'
       : cartasCerradas ? (cartasCerradas === 1 ? '1 carta esperando' : `${cartasCerradas} cartas esperando`)
       : cartas.lista.length ? 'Todas abiertas' : 'Todavía no hay cartas'
 
   return (
-    <Pantalla antetitulo={saludo()} titulo={config.nombreApp}>
+    <Pantalla
+      antetitulo={mio ? `${saludo()}, ${mio.nombre}` : saludo()}
+      titulo={config.nombreApp}
+      extra={
+        mio && (
+          <div className="flex -space-x-3">
+            {[mio, suyo].map((p) => p && <Avatar key={p.rol} nombre={p.nombre} foto={p.foto} tam={44} />)}
+          </div>
+        )
+      }
+    >
       {!supabase && <p className="text-xs text-suave">Modo de prueba: se guarda solo en este dispositivo.</p>}
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
       {dias >= 0 && (
@@ -63,14 +77,17 @@ export function Inicio() {
           icono={<IconCalendar size={20} />}
           color="bg-salvia-claro text-salvia"
           titulo={proximo?.titulo ?? 'Sin planes todavía'}
-          detalle={proximo ? `${fechaLarga(proximo.fecha)}${proximo.hora ? `, ${proximo.hora}` : ''}` : 'Añade el primero'}
+          detalle={proximo ? `${fechaLarga(proximo.fecha)}${proximo.hora ? `, ${proximo.hora}` : ''}` : 'Agregá el primero'}
         />
       </Link>
       <Link to="/cartas">
-        <Fila icono={<IconMail size={20} />} color="bg-salvia-claro text-salvia" titulo="Ábreme cuando…" detalle={cartas.cargando ? '' : textoCartas} />
+        <Fila icono={<IconMail size={20} />} color="bg-salvia-claro text-salvia" titulo="Abrime cuando…" detalle={cartas.cargando ? '' : textoCartas} />
       </Link>
       <PaseFotos />
-      {salir && <button onClick={salir} className="mt-4 text-sm text-suave underline">Cerrar sesión</button>}
+      <div className="mt-4 flex flex-col items-center gap-3 text-sm text-suave">
+        {rol === 'autor' && <Link to="/bienvenida" className="underline">Ver la bienvenida que le va a salir a ella</Link>}
+        {salir && <button onClick={salir} className="underline">Cerrar sesión</button>}
+      </div>
     </Pantalla>
   )
 }

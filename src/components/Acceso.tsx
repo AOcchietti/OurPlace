@@ -47,7 +47,7 @@ function ConCuenta({ children }: { children: ReactNode }) {
     return (
       <Pantalla antetitulo="Vaya" titulo={config.nombreApp}>
         <p className={tarjeta}>
-          {fallo ? 'No se ha podido conectar. Cierra la app y vuelve a abrirla.' : 'Esta cuenta no tiene acceso.'}
+          {fallo ? 'No se pudo conectar. Cerrá la app y volvé a abrirla.' : 'Esta cuenta no tiene acceso.'}
         </p>
         <button className={botonSuave} onClick={salir}>Cerrar sesión</button>
       </Pantalla>
@@ -68,7 +68,7 @@ function Entrar() {
     setEnviando(true)
     const respuesta = await supabase!.auth.signInWithPassword({ email: correo.trim(), password: clave })
     setEnviando(false)
-    if (respuesta.error) setError('No se ha podido entrar. Revisa el correo y la contraseña.')
+    if (respuesta.error) setError('No pudimos entrar. Revisá el mail y la contraseña.')
   }
 
   return (
@@ -81,7 +81,7 @@ function Entrar() {
         <p className="text-sm text-suave">Solo para nosotros dos</p>
       </header>
       <form onSubmit={enviar} className={`${tarjeta} flex flex-col gap-3`}>
-        <input className={campo} type="email" autoComplete="username" required placeholder="Correo" aria-label="Correo" value={correo} onChange={(e) => setCorreo(e.target.value)} />
+        <input className={campo} type="email" autoComplete="username" required placeholder="Mail" aria-label="Mail" value={correo} onChange={(e) => setCorreo(e.target.value)} />
         <div className="relative">
           <input className={`${campo} pr-11`} type={verClave ? 'text' : 'password'} autoComplete="current-password" autoCapitalize="none" autoCorrect="off" required placeholder="Contraseña" aria-label="Contraseña" value={clave} onChange={(e) => setClave(e.target.value)} />
           <button type="button" onClick={() => setVerClave(!verClave)} className="absolute inset-y-0 right-0 px-3 text-suave" aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pantalla } from '../components/Pantalla'
 import { datos, useLista } from '../lib/datos'
 import { boton, tarjeta } from '../lib/estilos'
+import { festejar } from '../lib/festejo'
 import { useSesion } from '../lib/sesion'
 import type { Foto, Marca } from '../lib/tipos'
 
@@ -69,6 +70,7 @@ export function Memory() {
   useEffect(() => {
     if (!ganado || resultado) return
     setResultado({ nuevoRecord: miRecord === undefined || movimientos < miRecord })
+    festejar('confeti')
     records.hacer(() => datos.guardarRecord('memory', movimientos, rol))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ganado])
@@ -89,11 +91,11 @@ export function Memory() {
   }
 
   return (
-    <Pantalla volver={{ a: '/juegos', texto: 'Juegos' }} antetitulo="Encuentra las parejas" titulo="Memory">
+    <Pantalla volver={{ a: '/juegos', texto: 'Juegos' }} antetitulo="Encontrá los pares" titulo="Memory">
       {(fotos.error || records.error) && <p role="alert" className="text-sm text-rosa">{fotos.error || records.error}</p>}
       <div className="flex justify-between text-sm text-suave" aria-live="polite">
         <span>Movimientos: {movimientos}</span>
-        <span>Parejas: {encontradas.size} de {PAREJAS}</span>
+        <span>Pares: {encontradas.size} de {PAREJAS}</span>
       </div>
 
       <div className="grid grid-cols-4 gap-2">
@@ -142,7 +144,7 @@ export function Memory() {
         {ganado ? 'Jugar otra vez' : 'Volver a repartir'}
       </button>
       {!fotos.cargando && fotos.lista.length < PAREJAS && (
-        <p className="text-center text-xs text-suave">Con {PAREJAS} fotos o más en la galería, el memory usa solo las vuestras.</p>
+        <p className="text-center text-xs text-suave">Con {PAREJAS} fotos o más en la galería, el memory usa solo fotos de ustedes.</p>
       )}
     </Pantalla>
   )

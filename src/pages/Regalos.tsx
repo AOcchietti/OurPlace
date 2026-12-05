@@ -5,6 +5,7 @@ import { Pantalla } from '../components/Pantalla'
 import { datos, useLista } from '../lib/datos'
 import { boton, botonSuave, campo, tarjeta } from '../lib/estilos'
 import { aTexto, fechaLarga } from '../lib/fechas'
+import { festejar } from '../lib/festejo'
 import { useSesion } from '../lib/sesion'
 import type { Metodo, Nivel, Regalo } from '../lib/tipos'
 
@@ -42,7 +43,7 @@ export function Regalos() {
               </div>
             </div>
             {suyos.map((r) => <Tarjeta key={r.id} regalo={r} soyAutor={rol === 'autor'} hacer={hacer} />)}
-            {!cargando && !suyos.length && <p className="text-sm text-suave">Todavía no hay nada aquí.</p>}
+            {!cargando && !suyos.length && <p className="text-sm text-suave">Todavía no hay nada acá.</p>}
           </section>
         )
       })}
@@ -60,10 +61,12 @@ function Tarjeta({ regalo: r, soyAutor, hacer }: { regalo: Regalo; soyAutor: boo
     e.preventDefault()
     setAviso('')
     setAbriendo(true)
-    let abierto = true
-    await hacer(async () => void (abierto = await datos.abrirRegalo(r.id, codigo || undefined)))
+    let abierto = false
+    const bien = await hacer(async () => void (abierto = await datos.abrirRegalo(r.id, codigo || undefined)))
     setAbriendo(false)
-    if (!abierto) setAviso(r.metodo === 'codigo' ? 'Ese código no es.' : 'Todavía no se puede abrir.')
+    if (!bien) return
+    if (abierto) festejar('confeti')
+    else setAviso(r.metodo === 'codigo' ? 'Ese no es el código.' : 'Todavía no se puede abrir.')
   }
 
   return (
@@ -86,7 +89,7 @@ function Tarjeta({ regalo: r, soyAutor, hacer }: { regalo: Regalo; soyAutor: boo
       {soyAutor ? (
         <>
           <p className="text-sm text-suave">
-            {r.abierto ? 'Ya lo ha abierto.' : r.metodo === 'codigo' ? `Código: ${r.codigo}` : r.metodo === 'fecha' ? `Se podrá abrir: ${fechaLarga(r.fecha!)}` : 'Puede abrirlo cuando quiera.'}
+            {r.abierto ? 'Ya lo abrió.' : r.metodo === 'codigo' ? `Código: ${r.codigo}` : r.metodo === 'fecha' ? `Se podrá abrir: ${fechaLarga(r.fecha!)}` : 'Puede abrirlo cuando quiera.'}
           </p>
           {r.abierto && (
             <button className={botonSuave} onClick={() => hacer(() => datos.marcarEntregado(r.id, !r.entregado))}>
@@ -99,7 +102,7 @@ function Tarjeta({ regalo: r, soyAutor, hacer }: { regalo: Regalo; soyAutor: boo
       ) : (
         <form onSubmit={abrir} className="flex flex-col gap-2">
           {r.metodo === 'codigo' && (
-            <input className={campo} value={codigo} onChange={(e) => setCodigo(e.target.value)} required placeholder="Escribe el código" aria-label="Código" autoCapitalize="none" autoCorrect="off" />
+            <input className={campo} value={codigo} onChange={(e) => setCodigo(e.target.value)} required placeholder="Escribí el código" aria-label="Código" autoCapitalize="none" autoCorrect="off" />
           )}
           {aviso && <p role="alert" className="text-sm text-rosa">{aviso}</p>}
           <button className={boton} disabled={abriendo}>Abrir</button>
@@ -125,8 +128,8 @@ function Nuevo({ hacer }: { hacer: Hacer }) {
   async function enviar(e: FormEvent) {
     e.preventDefault()
     if (!titulo.trim() || !contenido.trim()) return setAviso('Falta el nombre o lo que hay dentro.')
-    if (metodo === 'codigo' && !codigo.trim()) return setAviso('Escribe el código.')
-    if (metodo === 'fecha' && !fecha) return setAviso('Elige la fecha.')
+    if (metodo === 'codigo' && !codigo.trim()) return setAviso('Escribí el código.')
+    if (metodo === 'fecha' && !fecha) return setAviso('Elegí la fecha.')
     setAviso('')
     setGuardando(true)
     const bien = await hacer(() =>

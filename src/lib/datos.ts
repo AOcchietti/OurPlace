@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { datosLocales } from './local'
 import { datosRemotos } from './remoto'
 import { supabase } from './supabase'
-import type { Carta, Evento, Foto, Juego, Marca, Plan, Regalo, RegaloNuevo, Rol, Tabla } from './tipos'
+import type { Carta, Evento, Foto, Juego, Marca, Perfil, PerfilNuevo, Plan, Regalo, RegaloNuevo, Rol, Tabla } from './tipos'
 
 export type Datos = {
   eventos(): Promise<Evento[]>
@@ -26,6 +26,8 @@ export type Datos = {
   abrirCarta(id: string): Promise<void>
   records(): Promise<Marca[]>
   guardarRecord(juego: Juego, valor: number, rol: Rol): Promise<void>
+  perfiles(): Promise<Perfil[]>
+  guardarPerfil(p: PerfilNuevo, foto: Blob | null): Promise<void>
   escuchar(tabla: Tabla, alCambiar: () => void): () => void
 }
 

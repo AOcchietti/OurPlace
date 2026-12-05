@@ -16,7 +16,7 @@ async function usar<T>(modo: IDBTransactionMode, accion: (s: IDBObjectStore) => 
       const t = db.transaction('fotos', modo)
       const peticion = accion(t.objectStore('fotos'))
       t.oncomplete = () => bien(peticion.result)
-      t.onabort = t.onerror = () => mal(new Error('No se ha podido guardar. Puede que no quede espacio.'))
+      t.onabort = t.onerror = () => mal(new Error('No se pudo guardar. Capaz que no queda espacio.'))
     })
   } finally {
     db.close()

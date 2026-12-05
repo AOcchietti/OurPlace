@@ -38,7 +38,7 @@ export function Galeria() {
     <Pantalla antetitulo="Nuestros momentos" titulo="Galería">
       <label className={`${boton} flex cursor-pointer items-center justify-center gap-2 ${subiendo ? 'pointer-events-none opacity-60' : ''}`}>
         <IconPhotoPlus size={20} aria-hidden />
-        {subiendo || 'Añadir fotos'}
+        {subiendo || 'Agregar fotos'}
         <input type="file" accept="image/*" multiple className="sr-only" onChange={elegir} disabled={!!subiendo} />
       </label>
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}

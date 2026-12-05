@@ -1,5 +1,5 @@
--- Cartas "Ábreme cuando…" y récords de los juegos.
--- Pégalo en Supabase > SQL Editor y pulsa Run DESPUÉS de esquema.sql y fotos.sql (una sola vez).
+-- Cartas "Abrime cuando…" y récords de los juegos.
+-- Pegalo en Supabase > SQL Editor y tocá Run DESPUÉS de esquema.sql y fotos.sql (una sola vez).
 
 create function privado.mi_rol() returns text
 language sql stable security definer set search_path = '' as
@@ -7,7 +7,7 @@ $$ select rol from public.miembros where user_id = (select auth.uid()) $$;
 
 create table public.cartas (
   id uuid primary key default gen_random_uuid(),
-  cuando text not null check (char_length(cuando) between 1 and 60),   -- "me eches de menos"
+  cuando text not null check (char_length(cuando) between 1 and 60),   -- "me extrañes"
   contenido text not null check (char_length(contenido) between 1 and 5000),
   abierta_en timestamptz,
   creado_en timestamptz not null default now()

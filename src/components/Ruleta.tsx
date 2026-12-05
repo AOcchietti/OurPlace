@@ -31,7 +31,7 @@ export function Ruleta({ planes }: { planes: Plan[] }) {
     }, sinAnimacion ? 0 : 3000)
   }
 
-  if (n < 2) return <p className="text-center text-sm text-suave">Añade al menos dos planes para girar.</p>
+  if (n < 2) return <p className="text-center text-sm text-suave">Agregá al menos dos planes para girar.</p>
 
   return (
     <div className="flex flex-col items-center gap-3">

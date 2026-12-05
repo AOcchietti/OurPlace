@@ -1,4 +1,4 @@
--- Fotos. Pégalo en Supabase > SQL Editor y pulsa Run DESPUÉS de esquema.sql (una sola vez).
+-- Fotos. Pegalo en Supabase > SQL Editor y tocá Run DESPUÉS de esquema.sql (una sola vez).
 
 create table public.fotos (
   id uuid primary key default gen_random_uuid(),

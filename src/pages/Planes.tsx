@@ -49,7 +49,7 @@ export function Planes() {
       </ul>
       <form onSubmit={anadir} className="flex gap-2">
         <input className={campo} value={nuevo} onChange={(e) => setNuevo(e.target.value)} maxLength={40} placeholder="Nuevo plan" aria-label="Nuevo plan" />
-        <button className={boton}>Añadir</button>
+        <button className={boton}>Agregar</button>
       </form>
     </Pantalla>
   )

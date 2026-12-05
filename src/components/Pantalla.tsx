@@ -2,10 +2,11 @@ import { IconChevronLeft } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-export function Pantalla({ antetitulo, titulo, volver, children }: {
+export function Pantalla({ antetitulo, titulo, volver, extra, children }: {
   antetitulo: string
   titulo: string
   volver?: { a: string; texto: string }
+  extra?: ReactNode
   children: ReactNode
 }) {
   return (
@@ -16,9 +17,12 @@ export function Pantalla({ antetitulo, titulo, volver, children }: {
           {volver.texto}
         </Link>
       )}
-      <header>
-        <p className="text-sm text-suave">{antetitulo}</p>
-        <h1 className="font-titulo text-2xl">{titulo}</h1>
+      <header className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-suave">{antetitulo}</p>
+          <h1 className="font-titulo text-2xl">{titulo}</h1>
+        </div>
+        {extra}
       </header>
       {children}
     </main>

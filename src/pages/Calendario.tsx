@@ -29,7 +29,7 @@ export function Calendario() {
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
-    if (!titulo.trim()) return setAviso('Escribe qué vais a hacer.')
+    if (!titulo.trim()) return setAviso('Escribí qué van a hacer.')
     setAviso('')
     setGuardando(true)
     const bien = await hacer(() => datos.crearEvento({ titulo: titulo.trim(), fecha: elegido, hora: hora || undefined }))
@@ -102,14 +102,14 @@ export function Calendario() {
       {delDia.length ? lista(delDia) : <p className="text-sm text-suave">No hay planes este día.</p>}
 
       <form onSubmit={enviar} className={`${tarjeta} flex flex-col gap-2`}>
-        <input className={campo} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Cena juntos" aria-label="Qué vais a hacer" maxLength={80} />
+        <input className={campo} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Cena juntos" aria-label="Qué van a hacer" maxLength={80} />
         <label className="flex items-center gap-2 text-sm text-suave">
           Hora (opcional)
           <input type="time" className={campo} value={hora} onChange={(e) => setHora(e.target.value)} />
         </label>
         {(aviso || error) && <p role="alert" className="text-sm text-rosa">{aviso || error}</p>}
         <button disabled={guardando} className="flex items-center justify-center gap-1 rounded-full bg-rosa py-2.5 text-white disabled:opacity-60">
-          <IconPlus size={18} aria-hidden /> Añadir evento
+          <IconPlus size={18} aria-hidden /> Agregar evento
         </button>
       </form>
 

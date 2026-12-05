@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Colores de la app: cámbialos aquí y cambian en todas las pantallas */
+/* Colores de la app: cambialos acá y cambian en todas las pantallas */
 @theme {
   --color-fondo: #fdf6f5;
   --color-tinta: #4a2f38;
@@ -26,4 +26,33 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .aparecer { animation: aparecer 1.2s ease-in; }
   .aparecer-rapido { animation: aparecer 0.25s ease-out; }
+}
+
+/* Animaciones de la bienvenida y los festejos */
+@keyframes entrar { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(0.92); } 60% { transform: scale(1.05); } 100% { transform: scale(1); } }
+@keyframes latir { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes sacudir { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-9deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 80% { transform: rotate(3deg); } }
+@keyframes explotar { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes subir {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  10%, 85% { opacity: 1; }
+  50% { transform: translate3d(calc(var(--deriva) * 0.6), -60vh, 0) rotate(calc(var(--giro) * 0.02)); }
+  100% { transform: translate3d(var(--deriva), -125vh, 0) rotate(calc(var(--giro) * 0.04)); opacity: 0; }
+}
+@keyframes caer {
+  from { transform: translate3d(0, 0, 0) rotate(0); opacity: 1; }
+  to { transform: translate3d(var(--deriva), 115vh, 0) rotate(var(--giro)); opacity: 0.8; }
+}
+.subir { position: absolute; bottom: -90px; animation: subir linear both; }
+.caer { position: absolute; top: -20px; animation: caer cubic-bezier(0.3, 0.6, 0.6, 1) both; }
+@media (prefers-reduced-motion: no-preference) {
+  .entrar { animation: entrar 0.45s ease-out both; }
+  .pop { animation: pop 0.35s ease-out; }
+  .latir { animation: latir 1.6s ease-in-out infinite; }
+  .sacudir { animation: sacudir 0.45s ease-in-out; transform-origin: 50% 90%; }
+  .explotar { animation: explotar 0.6s ease-in forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explotar { opacity: 0; }
 }

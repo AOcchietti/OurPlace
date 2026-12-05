@@ -1,66 +1,67 @@
 # Nuestro rincón
 
 ## Ponerla en marcha en Windows
-1. Instala Node.js (versión LTS) desde https://nodejs.org
-2. Clona este repositorio con GitKraken y abre la carpeta en VS Code.
+1. Instalá Node.js (versión LTS) desde https://nodejs.org
+2. Cloná este repositorio con GitKraken y abrí la carpeta en VS Code.
 3. En una terminal (Terminal > Nuevo terminal):
 
        npm install
        npm run dev
 
-4. Abre la dirección que aparece (normalmente http://localhost:5173). Para parar: Ctrl + C.
+4. Abrí la dirección que aparece (normalmente http://localhost:5173). Para frenarla: Ctrl + C.
 
-Para traer cambios nuevos: **Pull** en GitKraken y `npm run dev`. Repite `npm install`
-solo si han cambiado las librerías (`package.json`).
+Para traer cambios nuevos: **Pull** en GitKraken y `npm run dev`. Repetí `npm install`
+solo si cambiaron las librerías (`package.json`).
 
-Si PowerShell dice que "la ejecución de scripts está deshabilitada", usa
-`npm.cmd` en lugar de `npm`, o cambia el terminal de VS Code a "Command Prompt".
+Si PowerShell dice que "la ejecución de scripts está deshabilitada", usá `npm.cmd`
+en lugar de `npm`, o cambiá la terminal de VS Code a "Command Prompt".
 
-## Verla en el iPhone (en pruebas)
-Con el ordenador y el iPhone en la misma wifi:
+## Verla en el celular (en pruebas)
+Con la compu y el celular en el mismo wifi:
 
     npm run dev -- --host
 
-Abre en Safari la dirección "Network" que aparece. Si Windows pregunta por el
-firewall, permite el acceso en redes privadas.
-Para instalarla de verdad habrá que publicarla (Vercel).
+Abrí en el navegador del celular la dirección "Network" que aparece. Si Windows pregunta
+por el firewall, permití el acceso en redes privadas.
+Para instalarla de verdad hay que publicarla (Vercel).
 
-## Conectar Supabase (para compartir entre los dos móviles)
-Hazlo con la cuenta que quieras usar solo para esto.
-
-1. En https://supabase.com crea un proyecto nuevo (región de Europa, por ejemplo París).
-2. **SQL Editor**: pega todo `supabase/esquema.sql` y pulsa Run. Después, en una consulta
-   nueva, haz lo mismo con `supabase/fotos.sql` y luego con `supabase/cartas-y-records.sql`.
-3. **Authentication > Sign In / Providers**: desactiva "Allow new users to sign up".
-4. **Authentication > Users > Add user > Create new user**: crea tu usuario y el suyo,
+## Conectar Supabase (para compartir entre los dos celulares)
+1. En https://supabase.com creá un proyecto nuevo (región de Europa, por ejemplo París).
+2. **SQL Editor**: pegá y ejecutá (Run), de a uno y en este orden:
+   `supabase/esquema.sql`, `supabase/fotos.sql`, `supabase/cartas-y-records.sql`
+   y `supabase/perfiles.sql`.
+3. **Authentication > Sign In / Providers**: desactivá "Allow new users to sign up".
+4. **Authentication > Users > Add user > Create new user**: creá tu usuario y el de ella,
    marcando "Auto Confirm User".
-5. Abre `supabase/miembros.sql`, cambia los correos (el tuyo es el `autor`),
-   pégalo en SQL Editor y pulsa Run. Deben salir dos filas.
-6. Botón **Connect** (o Project Settings > API Keys): copia la *Project URL* y la
-   *publishable key*. La *secret* / *service_role* no la copies nunca aquí.
-7. Copia `.env.example` como `.env.local`, rellena los dos valores y reinicia `npm run dev`.
+5. Pegá `supabase/miembros.sql` en el SQL Editor, cambiá ahí los mails (el tuyo es el
+   `autor`) y ejecutalo. Tienen que salir dos filas. No guardes los mails en el archivo.
+6. Botón **Connect** (o Project Settings > API Keys): copiá la *Project URL* y la
+   *publishable key*. La *secret* / *service_role* no la copies nunca acá.
+7. Copiá `.env.example` como `.env.local`, completá los dos valores y reiniciá `npm run dev`.
 
-Al publicar en Vercel hay que poner esas dos variables en *Environment Variables*.
-El plan gratuito pausa el proyecto tras una semana sin uso; se reactiva desde la web.
-
-**Si ya tenías Supabase conectado**, cada vez que aparezca un archivo nuevo en
-`supabase/` hay que ejecutarlo una vez en el SQL Editor (por ahora, `cartas-y-records.sql`).
+**Si ya tenías Supabase conectado**, cada vez que aparece un archivo nuevo en `supabase/`
+hay que ejecutarlo una vez en el SQL Editor (el último es `perfiles.sql`).
 `miembros.sql` no se vuelve a ejecutar.
 
+Al publicar en Vercel hay que cargar esas dos variables en *Environment Variables*.
+El plan gratis pausa el proyecto después de una semana sin uso; se reactiva desde la web.
+
 ## Dónde está cada cosa
-- `src/config.ts`: nombre y cuenta atrás
-- `src/index.css`: colores
+- `src/config.ts`: nombre de la app y cuenta regresiva
+- `src/index.css`: colores y animaciones
 - `src/pages/`: una pantalla por archivo
+- `src/components/Recorrido.tsx`: la bienvenida de la primera vez
+- `src/lib/festejo.ts`: corazones, globos y confeti
 - `src/lib/local.ts` y `src/lib/remoto.ts`: dónde se guardan los datos
 - `supabase/`: tablas y reglas de quién puede ver qué
 
 ## Estado
-- Funciona: inicio con pase de fotos, galería, calendario, cartas "Ábreme cuando…", memory, regalos por niveles (libre, por fecha o con código)
-  y ruleta editable.
-- Con Supabase: login y datos compartidos entre los dos móviles.
-- Pendiente: publicar, ajedrez, mapa, preguntas y chat.
+- Funciona: bienvenida interactiva con carnet, festejos al abrir la app, inicio con pase
+  de fotos, galería, calendario, cartas "Abrime cuando…", memory, regalos por niveles
+  (libre, por fecha o con código) y ruleta editable.
+- Con Supabase: login y datos compartidos entre los dos celulares.
+- Pendiente: publicar, editar el perfil, ajedrez, mapa, preguntas y chat.
 
-Sin `.env.local` la app está en modo de prueba: todo se queda en el dispositivo y
-no protege nada. Los regalos de prueba **no se pasan** a Supabase, así que escribe
-los de verdad cuando ya esté conectada.
-Mantén este repositorio **privado** y no metas en él fotos, regalos ni claves.
+Sin `.env.local` la app está en modo de prueba: todo queda en el dispositivo y no protege
+nada. Lo que cargues en modo de prueba **no pasa** a Supabase.
+Mantené este repositorio **privado** y no subas fotos, regalos ni claves.

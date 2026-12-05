@@ -15,7 +15,9 @@ export type Regalo = {
 }
 export type RegaloNuevo = Pick<Regalo, 'nivel' | 'titulo' | 'metodo' | 'fecha' | 'codigo'> & { contenido: string }
 export type Rol = 'autor' | 'pareja'
-export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos' | 'cartas' | 'records'
+export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos' | 'cartas' | 'records' | 'perfiles'
+export type Perfil = { rol: Rol; nombre: string; titulo?: string; siente?: string; busca: string[]; foto?: string; desde: string }
+export type PerfilNuevo = Omit<Perfil, 'foto' | 'desde'>
 export type Carta = { id: string; cuando: string; contenido: string; abiertaEn?: string }
 export type Juego = 'memory'
 export type Marca = { juego: Juego; rol: Rol; valor: number }

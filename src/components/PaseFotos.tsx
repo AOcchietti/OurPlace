@@ -23,7 +23,7 @@ export function PaseFotos() {
     return (
       <Link to="/galeria" className={`${tarjeta} flex flex-col items-center gap-2 py-8 text-suave`}>
         <IconPhotoPlus size={28} className="text-rosa" aria-hidden />
-        Subid vuestra primera foto
+        Suban su primera foto
       </Link>
     )
 

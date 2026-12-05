@@ -12,7 +12,7 @@ export function Juegos() {
         <Fila icono={<IconChartPie size={20} />} color="bg-rosa-claro text-rosa" titulo="Ruleta de planes" detalle="Para cuando no sabemos qué hacer" extra={flecha} />
       </Link>
       <Link to="/juegos/memory">
-        <Fila icono={<IconCards size={20} />} color="bg-salvia-claro text-salvia" titulo="Memory" detalle="Encuentra las parejas de fotos" extra={flecha} />
+        <Fila icono={<IconCards size={20} />} color="bg-salvia-claro text-salvia" titulo="Memory" detalle="Encontrá los pares de fotos" extra={flecha} />
       </Link>
       <Fila icono={<IconChess size={20} />} color="bg-rosa-claro/60 text-suave" titulo="Ajedrez" detalle="Se abrirá más adelante" extra={<IconLock size={18} className="text-suave" aria-label="Bloqueado" />} />
     </Pantalla>

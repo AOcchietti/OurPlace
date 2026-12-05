@@ -2,7 +2,7 @@
 import { aTexto } from './fechas'
 import type { Datos } from './datos'
 import { borrarFoto, listarFotos, subirFoto } from './fotosLocales'
-import type { Carta, Evento, Marca, Plan, Regalo, Tabla } from './tipos'
+import type { Carta, Evento, Marca, Perfil, Plan, Regalo, Tabla } from './tipos'
 
 function leer<T>(tabla: Tabla, inicial: T[] = []): T[] {
   try {
@@ -18,9 +18,17 @@ function guardar<T>(tabla: Tabla, lista: T[]) {
   try {
     localStorage.setItem(`rincon.${tabla}`, JSON.stringify(lista))
   } catch {
-    throw new Error('No se ha podido guardar en este dispositivo.')
+    throw new Error('No se pudo guardar en este dispositivo.')
   }
 }
+
+const aDataUrl = (b: Blob) =>
+  new Promise<string>((bien, mal) => {
+    const lector = new FileReader()
+    lector.onload = () => bien(lector.result as string)
+    lector.onerror = () => mal(new Error('No se pudo leer la foto.'))
+    lector.readAsDataURL(b)
+  })
 
 const id = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const ejemplos: Plan[] = ['Cine en casa', 'Picnic', 'Cocinar juntos', 'Paseo'].map((texto, i) => ({ id: `ej${i}`, texto }))
@@ -60,6 +68,14 @@ export const datosLocales: Datos = {
 
   records: async () => leer<Marca>('records'),
   guardarRecord: async (juego, valor, rol) => guardar('records', [...leer<Marca>('records'), { juego, valor, rol }]),
+
+  perfiles: async () => leer<Perfil>('perfiles'),
+  guardarPerfil: async (p, foto) => {
+    const lista = leer<Perfil>('perfiles')
+    const antes = lista.find((x) => x.rol === p.rol)
+    const nuevo = { ...p, foto: foto ? await aDataUrl(foto) : antes?.foto, desde: antes?.desde ?? new Date().toISOString() }
+    guardar('perfiles', [...lista.filter((x) => x.rol !== p.rol), nuevo])
+  },
 
   fotos: listarFotos,
   subirFoto,

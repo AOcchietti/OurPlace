@@ -15,7 +15,7 @@ export async function reducir(archivo: File, lado: number, calidad: number): Pro
       lienzo.toBlob((b) => (b ? bien(b) : mal(new Error('sin imagen'))), 'image/jpeg', calidad),
     )
   } catch {
-    throw new Error(`No se ha podido leer "${archivo.name}".`)
+    throw new Error(`No se pudo leer "${archivo.name}".`)
   } finally {
     URL.revokeObjectURL(url)
   }

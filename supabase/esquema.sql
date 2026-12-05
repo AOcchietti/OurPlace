@@ -1,5 +1,5 @@
 -- Nuestro rincón: tablas y reglas de acceso.
--- Pégalo entero en Supabase > SQL Editor > New query > Run. Solo se ejecuta una vez.
+-- Pegalo entero en Supabase > SQL Editor > New query y tocá Run. Se ejecuta una sola vez.
 
 create table public.miembros (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -108,5 +108,5 @@ end $$;
 revoke execute on function public.abrir_regalo(uuid, text) from public, anon;
 grant execute on function public.abrir_regalo(uuid, text) to authenticated;
 
--- Para que los cambios aparezcan al momento en el otro móvil
+-- Para que los cambios aparezcan al momento en el otro celular
 alter publication supabase_realtime add table public.eventos, public.planes, public.regalos;
