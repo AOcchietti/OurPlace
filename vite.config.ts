@@ -10,6 +10,8 @@ export default defineConfig({
     // Hace que la web se pueda instalar en el móvil como una app
     VitePWA({
       registerType: 'autoUpdate',
+      // Suma al service worker el código de las notificaciones (public/push.js)
+      workbox: { importScripts: ['push.js'] },
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
         name: 'Nuestro rincón',

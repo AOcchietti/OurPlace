@@ -3,10 +3,12 @@ import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Acceso } from './components/Acceso'
 import { Bienvenida, VistaPrevia } from './components/Bienvenida'
+import { AvisoEmergente } from './components/AvisoEmergente'
 import { Barra } from './components/Barra'
 import { Festejos } from './components/Festejos'
 import './index.css'
 import { Calendario } from './pages/Calendario'
+import { Avisos } from './pages/Avisos'
 import { Cartas } from './pages/Cartas'
 import { Evento } from './pages/Evento'
 import { Galeria } from './pages/Galeria'
@@ -37,10 +39,12 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/juegos/flota" element={<Suspense fallback={null}><PaginaJuego cual="flota" /></Suspense>} />
             <Route path="/juegos/ajedrez" element={<Suspense fallback={null}><PaginaJuego cual="ajedrez" /></Suspense>} />
             <Route path="/cartas" element={<Cartas />} />
+            <Route path="/avisos" element={<Avisos />} />
             <Route path="/bienvenida" element={<VistaPrevia />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <Barra />
+          <AvisoEmergente />
         </HashRouter>
       </Bienvenida>
     </Acceso>

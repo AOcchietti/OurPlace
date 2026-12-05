@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "claves-push": "node scripts/claves-push.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

@@ -1,4 +1,4 @@
-import { IconCalendar, IconGift, IconMail } from '@tabler/icons-react'
+import { IconBell, IconCalendar, IconGift, IconMail } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Contador } from '../components/Contador'
@@ -24,6 +24,8 @@ export function Inicio() {
   const regalos = useLista('regalos')
   const cartas = useLista('cartas')
   const perfiles = useLista('perfiles')
+  const avisos = useLista('avisos')
+  const sinLeer = avisos.lista.filter((a) => !a.leido).length
   const mio = perfiles.lista.find((p) => p.rol === rol)
   const suyo = perfiles.lista.find((p) => p.rol !== rol)
   const cartasCerradas = cartas.lista.filter((c) => !c.abiertaEn).length
@@ -47,11 +49,21 @@ export function Inicio() {
       antetitulo={mio ? `${saludo()}, ${mio.nombre}` : saludo()}
       titulo={config.nombreApp}
       extra={
-        mio && (
-          <div className="flex -space-x-3">
-            {[mio, suyo].map((p) => p && <Avatar key={p.rol} nombre={p.nombre} foto={p.foto} tam={44} />)}
-          </div>
-        )
+        <div className="flex items-center gap-2">
+          <Link to="/avisos" className="relative p-2 text-rosa" aria-label={sinLeer ? `Avisos, ${sinLeer} sin leer` : 'Avisos'}>
+            <IconBell size={24} stroke={1.6} className={sinLeer ? 'latir' : ''} />
+            {sinLeer > 0 && (
+              <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rosa px-1 text-[10px] text-white">
+                {sinLeer > 9 ? '9+' : sinLeer}
+              </span>
+            )}
+          </Link>
+          {mio && (
+            <div className="flex -space-x-3">
+              {[mio, suyo].map((p) => p && <Avatar key={p.rol} nombre={p.nombre} foto={p.foto} tam={44} />)}
+            </div>
+          )}
+        </div>
       }
     >
       {!supabase && <p className="text-xs text-suave">Modo de prueba: se guarda solo en este dispositivo.</p>}
