@@ -2,7 +2,7 @@
 import { aTexto } from './fechas'
 import type { Datos } from './datos'
 import { borrarFoto, listarFotos, subirFoto } from './fotosLocales'
-import type { Carta, Evento, Marca, Perfil, Plan, Regalo, Tabla } from './tipos'
+import type { Aviso, Carta, Evento, Marca, Partida, Perfil, Plan, Regalo, Tabla, Valoracion } from './tipos'
 
 function leer<T>(tabla: Tabla, inicial: T[] = []): T[] {
   try {
@@ -14,12 +14,17 @@ function leer<T>(tabla: Tabla, inicial: T[] = []): T[] {
   }
 }
 
+// Para que todas las pantallas abiertas se enteren de los cambios
+const oyentes = new Map<Tabla, Set<() => void>>()
+export const avisarCambio = (tabla: Tabla) => oyentes.get(tabla)?.forEach((f) => f())
+
 function guardar<T>(tabla: Tabla, lista: T[]) {
   try {
     localStorage.setItem(`rincon.${tabla}`, JSON.stringify(lista))
   } catch {
     throw new Error('No se pudo guardar en este dispositivo.')
   }
+  queueMicrotask(() => avisarCambio(tabla))
 }
 
 const aDataUrl = (b: Blob) =>
@@ -81,5 +86,34 @@ export const datosLocales: Datos = {
   subirFoto,
   borrarFoto,
 
-  escuchar: () => () => {},
+  valoraciones: async () => leer<Valoracion>('valoraciones'),
+  guardarValoracion: async (v, rol) =>
+    guardar('valoraciones', [...leer<Valoracion>('valoraciones').filter((x) => !(x.eventoId === v.eventoId && x.rol === rol)), { ...v, rol }]),
+
+  partidas: async () => leer<Partida>('partidas').sort((a, b) => b.creada.localeCompare(a.creada)),
+  crearPartida: async (p, rol) =>
+    guardar('partidas', [...leer<Partida>('partidas'), { ...p, id: id(), creadaPor: rol, creada: new Date().toISOString() }]),
+  jugar: async (x, cambios, rol) => {
+    const lista = leer<Partida>('partidas')
+    const p = lista.find((q) => q.id === x)
+    if (!p || p.turno !== rol || p.ganador) return false
+    guardar('partidas', lista.map((q) => (q.id === x ? { ...q, ...cambios } : q)))
+    return true
+  },
+  terminarPartida: async (x, ganador) =>
+    guardar('partidas', leer<Partida>('partidas').map((q) => (q.id === x && !q.ganador ? { ...q, ganador } : q))),
+
+  // Los avisos y las notificaciones necesitan Supabase
+  avisos: async () => [] as Aviso[],
+  marcarLeidos: async () => {},
+  guardarSuscripcion: async () => {
+    throw new Error('Las notificaciones funcionan cuando la app está conectada a Supabase.')
+  },
+  avisar: () => {},
+
+  escuchar: (tabla, alCambiar) => {
+    if (!oyentes.has(tabla)) oyentes.set(tabla, new Set())
+    oyentes.get(tabla)!.add(alCambiar)
+    return () => void oyentes.get(tabla)!.delete(alCambiar)
+  },
 }

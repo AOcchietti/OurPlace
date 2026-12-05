@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { datosLocales } from './local'
 import { datosRemotos } from './remoto'
 import { supabase } from './supabase'
-import type { Carta, Evento, Foto, Juego, Marca, Perfil, PerfilNuevo, Plan, Regalo, RegaloNuevo, Rol, Tabla } from './tipos'
+import type { Aviso, Carta, Evento, Foto, Juego, JuegoTurnos, Marca, Partida, Perfil, PerfilNuevo, Plan, Regalo, RegaloNuevo, Resultado, Rol, Suscripcion, Tabla, Valoracion } from './tipos'
 
 export type Datos = {
   eventos(): Promise<Evento[]>
@@ -18,7 +18,7 @@ export type Datos = {
   marcarEntregado(id: string, entregado: boolean): Promise<void>
   abrirRegalo(id: string, codigo?: string): Promise<boolean>
   fotos(): Promise<Foto[]>
-  subirFoto(grande: Blob, mini: Blob): Promise<void>
+  subirFoto(grande: Blob, mini: Blob, eventoId?: string): Promise<void>
   borrarFoto(id: string): Promise<void>
   cartas(): Promise<Carta[]>
   crearCarta(c: Pick<Carta, 'cuando' | 'contenido'>): Promise<void>
@@ -28,6 +28,18 @@ export type Datos = {
   guardarRecord(juego: Juego, valor: number, rol: Rol): Promise<void>
   perfiles(): Promise<Perfil[]>
   guardarPerfil(p: PerfilNuevo, foto: Blob | null): Promise<void>
+  valoraciones(): Promise<Valoracion[]>
+  guardarValoracion(v: Omit<Valoracion, 'rol'>, rol: Rol): Promise<void>
+  partidas(): Promise<Partida[]>
+  crearPartida(p: { juego: JuegoTurnos; estado: unknown; turno: Rol }, rol: Rol): Promise<void>
+  // Devuelve false si ya no era tu turno (por ejemplo, si jugaste desde otro celular)
+  jugar(id: string, cambios: { estado: unknown; turno: Rol; ganador?: Resultado }, rol: Rol): Promise<boolean>
+  terminarPartida(id: string, ganador: Resultado): Promise<void>
+  avisos(): Promise<Aviso[]>
+  marcarLeidos(ids: string[]): Promise<void>
+  guardarSuscripcion(s: Suscripcion): Promise<void>
+  // Pide al servidor que mande las notificaciones pendientes al celular
+  avisar(): void
   escuchar(tabla: Tabla, alCambiar: () => void): () => void
 }
 
@@ -67,6 +79,7 @@ export function useLista<T extends Tabla>(tabla: T) {
     try {
       await accion()
       await recargar()
+      datos.avisar()
       return true
     } catch (e) {
       setError((e as Error).message)

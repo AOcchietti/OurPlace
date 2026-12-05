@@ -1,7 +1,7 @@
 // Datos compartidos en Supabase. Quién puede ver qué lo deciden las reglas de supabase/esquema.sql
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Datos } from './datos'
-import type { Perfil, Regalo } from './tipos'
+import type { Aviso, Partida, Perfil, Regalo, Valoracion } from './tipos'
 
 const FALTA = 'A la base de datos le falta un paso: ejecutá en Supabase el archivo nuevo de la carpeta supabase (lo explica el README).'
 const FALLO = 'No se pudo conectar. Revisá tu conexión y probá de nuevo.'
@@ -40,7 +40,57 @@ export function datosRemotos(db: SupabaseClient): Datos {
     }
   }
 
+  let relojAviso: number | undefined
+
   return {
+    valoraciones: async () => {
+      const filas = ((await pedir(db.from('valoraciones').select('evento_id, rol, estrellas, comentario'))) ?? []) as {
+        evento_id: string; rol: Valoracion['rol']; estrellas: number; comentario: string
+      }[]
+      return filas.map(({ evento_id, ...v }) => ({ ...v, eventoId: evento_id }))
+    },
+    guardarValoracion: async (v, rol) =>
+      void (await pedir(
+        db.from('valoraciones').upsert({ evento_id: v.eventoId, rol, estrellas: v.estrellas, comentario: v.comentario, actualizado_en: new Date().toISOString() }),
+      )),
+
+    partidas: async () => {
+      const filas = ((await pedir(db.from('partidas').select('*').order('creado_en', { ascending: false }).limit(30))) ?? []) as {
+        id: string; juego: Partida['juego']; estado: unknown; turno: Partida['turno']; ganador: Partida['ganador'] | null
+        creada_por: Partida['creadaPor']; creado_en: string
+      }[]
+      return filas.map((p) => ({
+        id: p.id, juego: p.juego, estado: p.estado, turno: p.turno, ganador: p.ganador ?? undefined, creadaPor: p.creada_por, creada: p.creado_en,
+      }))
+    },
+    crearPartida: async (p) => void (await pedir(db.from('partidas').insert(p))),
+    jugar: async (id, { estado, turno, ganador }, rol) => {
+      // Solo se guarda si todavía era tu turno: evita jugadas dobles
+      const filas = (await pedir(
+        db.from('partidas').update({ estado, turno, ganador: ganador ?? null }).eq('id', id).eq('turno', rol).is('ganador', null).select('id'),
+      )) as unknown[]
+      return filas.length > 0
+    },
+    terminarPartida: async (id, ganador) => void (await pedir(db.from('partidas').update({ ganador }).eq('id', id).is('ganador', null))),
+
+    avisos: async () => {
+      const filas = ((await pedir(db.from('avisos').select('id, tipo, titulo, cuerpo, ruta, leido_en, creado_en').order('creado_en', { ascending: false }).limit(60))) ?? []) as {
+        id: string; tipo: string; titulo: string; cuerpo: string; ruta: string; leido_en: string | null; creado_en: string
+      }[]
+      return filas.map((a): Aviso => ({ id: a.id, tipo: a.tipo, titulo: a.titulo, cuerpo: a.cuerpo, ruta: a.ruta, leido: !!a.leido_en, creado: a.creado_en }))
+    },
+    marcarLeidos: async (ids) => {
+      if (ids.length) await pedir(db.from('avisos').update({ leido_en: new Date().toISOString() }).in('id', ids))
+    },
+    guardarSuscripcion: async (s) => void (await pedir(db.from('suscripciones').upsert(s))),
+    avisar: () => {
+      // Se agrupan los cambios seguidos en un solo pedido
+      clearTimeout(relojAviso)
+      relojAviso = window.setTimeout(() => {
+        db.functions.invoke('enviar-aviso', { body: {} }).catch(() => {})
+      }, 1500)
+    },
+
     perfiles: async () => {
       type FilaPerfil = Omit<Perfil, 'foto' | 'desde' | 'titulo' | 'siente' | 'busca'> & {
         titulo: string | null; siente: string | null; busca: string[] | null; foto: string | null; creado_en: string
@@ -83,12 +133,14 @@ export function datosRemotos(db: SupabaseClient): Datos {
     guardarRecord: async (juego, valor) => void (await pedir(db.from('records').insert({ juego, valor }))),
 
     fotos: async () => {
-      const filas = ((await pedir(db.from('fotos').select('id, ruta, mini').order('creado_en', { ascending: false }))) ??
-        []) as { id: string; ruta: string; mini: string }[]
+      const filas = ((await pedir(db.from('fotos').select('id, ruta, mini, evento_id').order('creado_en', { ascending: false }))) ??
+        []) as { id: string; ruta: string; mini: string; evento_id: string | null }[]
       await firmar(filas.flatMap((f) => [f.ruta, f.mini]))
-      return filas.map((f) => ({ id: f.id, url: enlaces.get(f.ruta)?.url ?? '', mini: enlaces.get(f.mini)?.url ?? '' }))
+      return filas.map((f) => ({
+        id: f.id, url: enlaces.get(f.ruta)?.url ?? '', mini: enlaces.get(f.mini)?.url ?? '', eventoId: f.evento_id ?? undefined,
+      }))
     },
-    subirFoto: async (grande, mini) => {
+    subirFoto: async (grande, mini, eventoId) => {
       const nombre = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
       const ruta = `${nombre}.jpg`
       const rutaMini = `${nombre}-mini.jpg`
@@ -96,7 +148,7 @@ export function datosRemotos(db: SupabaseClient): Datos {
       try {
         await pedir(carpeta.upload(ruta, grande, JPEG))
         await pedir(carpeta.upload(rutaMini, mini, JPEG))
-        await pedir(db.from('fotos').insert({ ruta, mini: rutaMini }))
+        await pedir(db.from('fotos').insert({ ruta, mini: rutaMini, evento_id: eventoId ?? null }))
       } catch (error) {
         await carpeta.remove([ruta, rutaMini]) // no dejar archivos sueltos
         throw error

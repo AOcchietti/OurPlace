@@ -1,7 +1,10 @@
 // Fotos en modo de prueba: se guardan en este dispositivo (IndexedDB)
+import { avisarCambio } from './local'
 import type { Foto } from './tipos'
 
-type Guardada = { id: string; grande: Blob; mini: Blob; creada: number }
+const cambio = () => queueMicrotask(() => avisarCambio('fotos'))
+
+type Guardada = { id: string; grande: Blob; mini: Blob; creada: number; eventoId?: string }
 const urls = new Map<string, Foto>()
 
 async function usar<T>(modo: IDBTransactionMode, accion: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -28,17 +31,19 @@ export async function listarFotos(): Promise<Foto[]> {
   return todas
     .sort((a, b) => b.creada - a.creada)
     .map((f) => {
-      const foto = urls.get(f.id) ?? { id: f.id, url: URL.createObjectURL(f.grande), mini: URL.createObjectURL(f.mini) }
+      const foto = urls.get(f.id) ?? { id: f.id, url: URL.createObjectURL(f.grande), mini: URL.createObjectURL(f.mini), eventoId: f.eventoId }
       urls.set(f.id, foto)
       return foto
     })
 }
 
-export async function subirFoto(grande: Blob, mini: Blob) {
+export async function subirFoto(grande: Blob, mini: Blob, eventoId?: string) {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-  await usar('readwrite', (s) => s.put({ id, grande, mini, creada: Date.now() }))
+  await usar('readwrite', (s) => s.put({ id, grande, mini, creada: Date.now(), eventoId }))
+  cambio()
 }
 
 export async function borrarFoto(id: string) {
   await usar('readwrite', (s) => s.delete(id))
+  cambio()
 }

@@ -79,6 +79,7 @@ export function Recorrido({ rol, prueba, alTerminar }: { rol: Rol; prueba?: bool
           },
           foto,
         )
+        datos.avisar()
       } catch (error) {
         setOcupado(false)
         return setAviso((error as Error).message)

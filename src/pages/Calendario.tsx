@@ -1,12 +1,16 @@
-import { IconChevronLeft, IconChevronRight, IconPlus, IconTrash } from '@tabler/icons-react'
+import { IconChevronLeft, IconChevronRight, IconPlus, IconStarFilled, IconTrash } from '@tabler/icons-react'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Pantalla } from '../components/Pantalla'
 import { datos, ordenarEventos, useLista } from '../lib/datos'
 import { campo, tarjeta } from '../lib/estilos'
 import { aFecha, aTexto, fechaLarga } from '../lib/fechas'
+import { useSesion } from '../lib/sesion'
 
 export function Calendario() {
+  const { rol } = useSesion()
   const { lista: sinOrden, error, hacer } = useLista('eventos')
+  const valoraciones = useLista('valoraciones')
   const eventos = ordenarEventos(sinOrden)
   const [guardando, setGuardando] = useState(false)
   const hoy = aTexto(new Date())
@@ -20,7 +24,7 @@ export function Calendario() {
   const mes = base.getMonth()
   const huecos = (new Date(anio, mes, 1).getDay() + 6) % 7 // la semana empieza en lunes
   const dias = new Date(anio, mes + 1, 0).getDate()
-  const nombreMes = base.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
+  const nombreMes = base.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' })
   const conEvento = new Set(eventos.map((e) => e.fecha))
   const delDia = eventos.filter((e) => e.fecha === elegido)
   const proximos = eventos.filter((e) => e.fecha >= hoy && e.fecha !== elegido).slice(0, 5)
@@ -39,19 +43,35 @@ export function Calendario() {
     setHora('')
   }
 
+  // Debajo de cada plan que ya pasó: las estrellas, o una invitación a ponerlas
+  const nota = (id: string, fecha: string) => {
+    if (fecha > hoy) return null
+    const de = valoraciones.lista.filter((v) => v.eventoId === id)
+    const mia = de.find((v) => v.rol === rol)
+    if (!de.length) return <span className="mt-1 block text-xs text-rosa">¿Qué tal estuvo? Ponele estrellas</span>
+    return (
+      <span className="mt-1 flex items-center gap-1 text-xs text-suave">
+        <IconStarFilled size={13} className="text-dorado" aria-hidden />
+        {de.map((v) => v.estrellas).join(' y ')}
+        {!mia && <span className="text-rosa">· te falta tu valoración</span>}
+      </span>
+    )
+  }
+
   const lista = (items: typeof eventos) =>
     items.map((ev) => (
-      <div key={ev.id} className={`${tarjeta} flex items-center gap-3`}>
-        <div className="min-w-0 flex-1">
+      <div key={ev.id} className="flex items-center gap-1 rounded-2xl border border-borde bg-white">
+        <Link to={`/calendario/${ev.id}`} className="min-w-0 flex-1 p-4 pr-0">
           <p className="break-words">{ev.titulo}</p>
           <p className="text-sm text-suave">
             {fechaLarga(ev.fecha)}
             {ev.hora && `, ${ev.hora}`}
           </p>
-        </div>
+          {nota(ev.id, ev.fecha)}
+        </Link>
         <button
           onClick={() => confirm(`¿Borrar "${ev.titulo}"?`) && hacer(() => datos.borrarEvento(ev.id))}
-          className="p-2 text-suave"
+          className="p-4 pl-2 text-suave"
           aria-label={`Borrar ${ev.titulo}`}
         >
           <IconTrash size={18} />

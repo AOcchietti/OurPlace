@@ -15,10 +15,24 @@ export type Regalo = {
 }
 export type RegaloNuevo = Pick<Regalo, 'nivel' | 'titulo' | 'metodo' | 'fecha' | 'codigo'> & { contenido: string }
 export type Rol = 'autor' | 'pareja'
-export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos' | 'cartas' | 'records' | 'perfiles'
+export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos' | 'cartas' | 'records' | 'perfiles' | 'valoraciones' | 'partidas' | 'avisos'
+export type Valoracion = { eventoId: string; rol: Rol; estrellas: number; comentario: string }
+export type JuegoTurnos = 'ajedrez' | 'cuatro' | 'flota'
+export type Resultado = Rol | 'empate'
+export type Partida = {
+  id: string
+  juego: JuegoTurnos
+  estado: unknown
+  turno: Rol
+  ganador?: Resultado
+  creadaPor: Rol
+  creada: string
+}
+export type Aviso = { id: string; tipo: string; titulo: string; cuerpo: string; ruta: string; leido: boolean; creado: string }
+export type Suscripcion = { endpoint: string; p256dh: string; auth: string }
 export type Perfil = { rol: Rol; nombre: string; titulo?: string; siente?: string; busca: string[]; foto?: string; desde: string }
 export type PerfilNuevo = Omit<Perfil, 'foto' | 'desde'>
 export type Carta = { id: string; cuando: string; contenido: string; abiertaEn?: string }
 export type Juego = 'memory'
 export type Marca = { juego: Juego; rol: Rol; valor: number }
-export type Foto = { id: string; url: string; mini: string }
+export type Foto = { id: string; url: string; mini: string; eventoId?: string }
