@@ -56,3 +56,15 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .explotar { opacity: 0; }
 }
+
+/* Nieve y adornos: caen despacio, balanceándose */
+@keyframes nevar {
+  0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 0; }
+  10% { opacity: 1; }
+  25% { transform: translate3d(calc(var(--deriva) * 0.3), 25vh, 0) rotate(calc(var(--giro) * 0.1)); }
+  50% { transform: translate3d(calc(var(--deriva) * -0.2), 55vh, 0) rotate(calc(var(--giro) * 0.2)); }
+  75% { transform: translate3d(calc(var(--deriva) * 0.4), 85vh, 0) rotate(calc(var(--giro) * 0.3)); }
+  90% { opacity: 1; }
+  100% { transform: translate3d(calc(var(--deriva) * 0.1), 112vh, 0) rotate(calc(var(--giro) * 0.4)); opacity: 0; }
+}
+.nevar { position: absolute; top: -40px; animation: nevar linear both; }

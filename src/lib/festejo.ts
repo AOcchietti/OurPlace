@@ -1,6 +1,8 @@
-// Corazones, globos y confeti que aparecen por encima de todo.
+// Corazones, nieve, adornos, globos y confeti que aparecen por encima de todo.
 // Cualquier pantalla puede llamar a festejar('corazones') y lo dibuja <Festejos />.
-export type TipoFestejo = 'corazones' | 'globos' | 'confeti'
+import { config } from '../config'
+
+export type TipoFestejo = 'corazones' | 'globos' | 'confeti' | 'nieve' | 'navidad'
 
 type Oyente = (tipo: TipoFestejo) => void
 const oyentes = new Set<Oyente>()
@@ -12,7 +14,22 @@ export function escucharFestejos(f: Oyente) {
   return () => void oyentes.delete(f)
 }
 
-export const festejoAlAzar = (): TipoFestejo => (['corazones', 'globos', 'confeti'] as const)[Math.floor(Math.random() * 3)]
+// Según la temporada de config.ts (más corazones que nada, siempre)
+const porTemporada: Record<typeof config.temporada, TipoFestejo[]> = {
+  navidad: ['corazones', 'corazones', 'nieve', 'navidad'],
+  normal: ['corazones', 'corazones', 'confeti', 'globos'],
+}
+export const festejoAlAzar = (): TipoFestejo => {
+  const opciones = porTemporada[config.temporada]
+  return opciones[Math.floor(Math.random() * opciones.length)]
+}
+
+// Para dar la bienvenida: corazones y, en Navidad, además nieve
+export function festejarBienvenida() {
+  festejar('corazones')
+  if (config.temporada === 'navidad') setTimeout(() => festejar('nieve'), 500)
+  else setTimeout(() => festejar('globos'), 500)
+}
 
 // Un festejo cada vez que se abre la app (no al cambiar de pantalla)
 const CLAVE = 'rincon.festejado'

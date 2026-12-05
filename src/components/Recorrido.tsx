@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { config } from '../config'
 import { datos } from '../lib/datos'
 import { boton, botonSuave, campo } from '../lib/estilos'
-import { festejar, marcarFestejado } from '../lib/festejo'
+import { festejar, festejarBienvenida, marcarFestejado } from '../lib/festejo'
 import { reducir } from '../lib/imagen'
 import type { Rol } from '../lib/tipos'
 import { Avatar } from './Avatar'
@@ -47,7 +47,7 @@ export function Recorrido({ rol, prueba, alTerminar }: { rol: Rol; prueba?: bool
   useEffect(() => {
     if (paso === 'hola' && !globos.current) {
       globos.current = true
-      festejar('globos')
+      festejarBienvenida()
     }
   }, [paso])
 
@@ -110,9 +110,9 @@ export function Recorrido({ rol, prueba, alTerminar }: { rol: Rol; prueba?: bool
     case 'regalo':
       contenido = (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <div>
-            <p className="text-sm text-suave">Para vos</p>
-            <h1 className="font-titulo text-3xl">Alguien te preparó algo</h1>
+          <div className="flex flex-col gap-1">
+            <h1 className="font-titulo text-3xl">Bienvenida, {config.apodo}</h1>
+            <p className="text-lg text-suave">Alguien te preparó algo</p>
           </div>
           <Romper alRomper={() => ir(i + 1)} />
         </div>
@@ -140,7 +140,9 @@ export function Recorrido({ rol, prueba, alTerminar }: { rol: Rol; prueba?: bool
         <>
           <h1 className="font-titulo text-3xl">¿Cómo te llamás?</h1>
           <input className={campo} autoFocus maxLength={30} autoComplete="given-name" placeholder="Tu nombre o apodo" aria-label="Tu nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-          <p className="mt-6 text-center font-titulo text-4xl break-words text-rosa">Hola{nombre.trim() && `, ${nombre.trim()}`}</p>
+          <p className="mt-6 text-center font-titulo text-3xl break-words text-rosa">
+            Te estábamos esperando{nombre.trim() ? `, ${nombre.trim()}` : '…'}
+          </p>
           {nombre.trim().length > 1 && (
             <p className="entrar text-center text-sm text-suave">{ella ? 'Qué lindo nombre.' : 'Buen nombre para un desarrollador.'}</p>
           )}
