@@ -1,5 +1,6 @@
 import { IconFlower, IconGift, IconLock, IconLockOpen, IconSeeding, IconSparkles, IconTrash } from '@tabler/icons-react'
 import { useState, type FormEvent } from 'react'
+import { CambiarRol } from '../components/CambiarRol'
 import { Pantalla } from '../components/Pantalla'
 import { datos, useLista } from '../lib/datos'
 import { boton, botonSuave, campo, tarjeta } from '../lib/estilos'
@@ -18,20 +19,12 @@ const niveles = [
 type Hacer = (accion: () => Promise<unknown>) => Promise<boolean>
 
 export function Regalos() {
-  const { rol, cambiarRol } = useSesion()
+  const { rol } = useSesion()
   const { lista, cargando, error, hacer } = useLista('regalos')
 
   return (
     <Pantalla antetitulo="Tu colección" titulo="Regalos">
-      {cambiarRol && (
-        <div className="flex gap-2" role="group" aria-label="Probar como">
-          {(['autor', 'pareja'] as const).map((r) => (
-            <button key={r} onClick={() => cambiarRol(r)} aria-pressed={rol === r} className={rol === r ? `${botonSuave} border-rosa text-rosa` : botonSuave}>
-              {r === 'autor' ? 'Preparar (yo)' : 'Ver como ella'}
-            </button>
-          ))}
-        </div>
-      )}
+      <CambiarRol />
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
       {rol === 'autor' && <Nuevo hacer={hacer} />}
 

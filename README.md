@@ -30,7 +30,7 @@ Hazlo con la cuenta que quieras usar solo para esto.
 
 1. En https://supabase.com crea un proyecto nuevo (región de Europa, por ejemplo París).
 2. **SQL Editor**: pega todo `supabase/esquema.sql` y pulsa Run. Después, en una consulta
-   nueva, haz lo mismo con `supabase/fotos.sql`.
+   nueva, haz lo mismo con `supabase/fotos.sql` y luego con `supabase/cartas-y-records.sql`.
 3. **Authentication > Sign In / Providers**: desactiva "Allow new users to sign up".
 4. **Authentication > Users > Add user > Create new user**: crea tu usuario y el suyo,
    marcando "Auto Confirm User".
@@ -43,6 +43,10 @@ Hazlo con la cuenta que quieras usar solo para esto.
 Al publicar en Vercel hay que poner esas dos variables en *Environment Variables*.
 El plan gratuito pausa el proyecto tras una semana sin uso; se reactiva desde la web.
 
+**Si ya tenías Supabase conectado**, cada vez que aparezca un archivo nuevo en
+`supabase/` hay que ejecutarlo una vez en el SQL Editor (por ahora, `cartas-y-records.sql`).
+`miembros.sql` no se vuelve a ejecutar.
+
 ## Dónde está cada cosa
 - `src/config.ts`: nombre y cuenta atrás
 - `src/index.css`: colores
@@ -51,10 +55,10 @@ El plan gratuito pausa el proyecto tras una semana sin uso; se reactiva desde la
 - `supabase/`: tablas y reglas de quién puede ver qué
 
 ## Estado
-- Funciona: inicio con pase de fotos, galería, calendario, regalos por niveles (libre, por fecha o con código)
+- Funciona: inicio con pase de fotos, galería, calendario, cartas "Ábreme cuando…", memory, regalos por niveles (libre, por fecha o con código)
   y ruleta editable.
-- Con Supabase: login y datos compartidos (pendiente de probar con un proyecto real).
-- Pendiente: publicar, cartas, memory, ajedrez, mapa, preguntas y chat.
+- Con Supabase: login y datos compartidos entre los dos móviles.
+- Pendiente: publicar, ajedrez, mapa, preguntas y chat.
 
 Sin `.env.local` la app está en modo de prueba: todo se queda en el dispositivo y
 no protege nada. Los regalos de prueba **no se pasan** a Supabase, así que escribe

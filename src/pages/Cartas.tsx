@@ -1,0 +1,148 @@
+import { IconMail, IconMailOpened, IconTrash, IconX } from '@tabler/icons-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { CambiarRol } from '../components/CambiarRol'
+import { Pantalla } from '../components/Pantalla'
+import { datos, useLista } from '../lib/datos'
+import { boton, botonSuave, campo, tarjeta } from '../lib/estilos'
+import { diaDe } from '../lib/fechas'
+import { useSesion } from '../lib/sesion'
+import type { Carta } from '../lib/tipos'
+
+const ideas = [
+  'estés triste',
+  'me eches de menos',
+  'no puedas dormir',
+  'necesites reírte',
+  'tengas un mal día',
+  'estés enfadada conmigo',
+  'quieras saber cuánto te quiero',
+]
+
+export function Cartas() {
+  const { rol } = useSesion()
+  const soyAutor = rol === 'autor'
+  const { lista, cargando, error, hacer } = useLista('cartas')
+  const [leyendo, setLeyendo] = useState<Carta | null>(null)
+
+  async function abrir(c: Carta) {
+    setLeyendo(c)
+    if (!soyAutor && !c.abiertaEn) await hacer(() => datos.abrirCarta(c.id))
+  }
+
+  const cerradas = lista.filter((c) => !c.abiertaEn)
+  const abiertas = lista.filter((c) => c.abiertaEn)
+  const grupos = soyAutor ? [{ titulo: '', cartas: lista }] : [
+    { titulo: '', cartas: cerradas },
+    { titulo: 'Ya abiertas', cartas: abiertas },
+  ]
+
+  return (
+    <Pantalla volver={{ a: '/', texto: 'Inicio' }} antetitulo={soyAutor ? 'Cartas para ella' : 'Cartas para ti'} titulo="Ábreme cuando…">
+      <CambiarRol />
+      {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
+      {soyAutor && <Escribir hacer={hacer} />}
+      {!cargando && !lista.length && <p className="text-sm text-suave">Todavía no hay cartas.</p>}
+
+      {grupos.map(({ titulo, cartas }) =>
+        cartas.length ? (
+          <section key={titulo} className="flex flex-col gap-2">
+            {titulo && <h2 className="mt-2 font-titulo text-lg">{titulo}</h2>}
+            {cartas.map((c) => (
+              <div key={c.id} className="flex items-center gap-3 rounded-2xl border border-borde bg-white">
+                <button onClick={() => abrir(c)} className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left">
+                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${c.abiertaEn ? 'bg-salvia-claro text-salvia' : 'bg-rosa-claro text-rosa'}`}>
+                    {c.abiertaEn ? <IconMailOpened size={20} aria-hidden /> : <IconMail size={20} aria-hidden />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block break-words">…{c.cuando}</span>
+                    <span className="block text-sm text-suave">
+                      {soyAutor
+                        ? c.abiertaEn ? `La abrió el ${diaDe(c.abiertaEn)}` : 'Sin abrir'
+                        : c.abiertaEn ? `Abierta el ${diaDe(c.abiertaEn)}` : 'Ábrela solo cuando toque'}
+                    </span>
+                  </span>
+                </button>
+                {soyAutor && (
+                  <button onClick={() => confirm('¿Borrar esta carta?') && hacer(() => datos.borrarCarta(c.id))} className="p-4 pl-0 text-suave" aria-label={`Borrar la carta de ${c.cuando}`}>
+                    <IconTrash size={18} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </section>
+        ) : null,
+      )}
+
+      {leyendo && <Lectura carta={leyendo} cerrar={() => setLeyendo(null)} />}
+    </Pantalla>
+  )
+}
+
+function Lectura({ carta, cerrar }: { carta: Carta; cerrar: () => void }) {
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && cerrar()
+    addEventListener('keydown', tecla)
+    return () => removeEventListener('keydown', tecla)
+  }, [cerrar])
+
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="titulo-carta" onClick={cerrar} className="fixed inset-0 z-20 flex items-center justify-center bg-tinta/40 p-4">
+      <article onClick={(e) => e.stopPropagation()} className="aparecer-rapido relative flex max-h-[85dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-2xl bg-white p-6 pt-8">
+        <button onClick={cerrar} className="absolute top-3 right-3 p-2 text-suave" aria-label="Cerrar">
+          <IconX size={20} />
+        </button>
+        <h2 id="titulo-carta" className="pr-6 font-titulo text-xl text-rosa">Ábreme cuando {carta.cuando}</h2>
+        <p className="font-titulo text-lg leading-relaxed break-words whitespace-pre-wrap">{carta.contenido}</p>
+      </article>
+    </div>
+  )
+}
+
+function Escribir({ hacer }: { hacer: (accion: () => Promise<unknown>) => Promise<boolean> }) {
+  const [abierto, setAbierto] = useState(false)
+  const [cuando, setCuando] = useState('')
+  const [contenido, setContenido] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [guardando, setGuardando] = useState(false)
+
+  if (!abierto) return <button className={boton} onClick={() => setAbierto(true)}>Escribir una carta</button>
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault()
+    if (!cuando.trim()) return setAviso('Completa "Ábreme cuando…".')
+    if (!contenido.trim()) return setAviso('La carta está vacía.')
+    setAviso('')
+    setGuardando(true)
+    const bien = await hacer(() => datos.crearCarta({ cuando: cuando.trim(), contenido: contenido.trim() }))
+    setGuardando(false)
+    if (!bien) return
+    setCuando('')
+    setContenido('')
+    setAbierto(false)
+  }
+
+  return (
+    <form onSubmit={enviar} className={`${tarjeta} flex flex-col gap-3`}>
+      <label className="text-sm text-suave">
+        Ábreme cuando…
+        <input className={campo} value={cuando} onChange={(e) => setCuando(e.target.value)} maxLength={60} placeholder="me eches de menos" />
+      </label>
+      <div className="flex flex-wrap gap-1.5" aria-label="Ideas">
+        {ideas.map((i) => (
+          <button key={i} type="button" onClick={() => setCuando(i)} className="rounded-full bg-rosa-claro/60 px-3 py-1 text-xs text-rosa">
+            {i}
+          </button>
+        ))}
+      </div>
+      <label className="text-sm text-suave">
+        La carta
+        <textarea className={`${campo} font-titulo`} rows={8} maxLength={5000} value={contenido} onChange={(e) => setContenido(e.target.value)} />
+      </label>
+      {aviso && <p role="alert" className="text-sm text-rosa">{aviso}</p>}
+      <div className="flex gap-2">
+        <button className={`${boton} flex-1`} disabled={guardando}>Guardar carta</button>
+        <button type="button" className={botonSuave} onClick={() => setAbierto(false)}>Cancelar</button>
+      </div>
+    </form>
+  )
+}

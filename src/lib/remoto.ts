@@ -3,12 +3,15 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Datos } from './datos'
 import type { Regalo } from './tipos'
 
+const FALTA = 'A la base de datos le falta un paso: ejecuta en Supabase el archivo nuevo de la carpeta supabase (lo explica el README).'
 const FALLO = 'No se ha podido conectar. Revisa tu conexión y vuelve a intentarlo.'
 
 async function pedir<T>(consulta: PromiseLike<{ data: T; error: unknown }>): Promise<T> {
   const { data, error } = await consulta
   if (error) {
     console.error(error)
+    // Tabla o función que no existe: falta ejecutar algún archivo SQL
+    if (['PGRST205', 'PGRST202', '42P01', '42883'].includes((error as { code?: string }).code ?? '')) throw new Error(FALTA)
     throw new Error(FALLO)
   }
   return data
@@ -37,6 +40,19 @@ export function datosRemotos(db: SupabaseClient): Datos {
   }
 
   return {
+    cartas: async () => {
+      const filas = ((await pedir(db.from('cartas').select('id, cuando, contenido, abierta_en').order('creado_en'))) ??
+        []) as { id: string; cuando: string; contenido: string; abierta_en: string | null }[]
+      return filas.map(({ abierta_en, ...c }) => ({ ...c, abiertaEn: abierta_en ?? undefined }))
+    },
+    crearCarta: async (c) => void (await pedir(db.from('cartas').insert(c))),
+    borrarCarta: async (id) => void (await pedir(db.from('cartas').delete().eq('id', id))),
+    abrirCarta: async (id) => void (await pedir(db.rpc('abrir_carta', { p_id: id }))),
+
+    records: async () => (await pedir(db.from('records').select('juego, rol, valor').order('valor').limit(500))) ?? [],
+    // El rol lo pone la base de datos, así nadie guarda récords en nombre del otro
+    guardarRecord: async (juego, valor) => void (await pedir(db.from('records').insert({ juego, valor }))),
+
     fotos: async () => {
       const filas = ((await pedir(db.from('fotos').select('id, ruta, mini').order('creado_en', { ascending: false }))) ??
         []) as { id: string; ruta: string; mini: string }[]

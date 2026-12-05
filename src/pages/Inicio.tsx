@@ -20,16 +20,24 @@ export function Inicio() {
   const { rol, salir } = useSesion()
   const eventos = useLista('eventos')
   const regalos = useLista('regalos')
+  const cartas = useLista('cartas')
+  const cartasCerradas = cartas.lista.filter((c) => !c.abiertaEn).length
   const proximo = ordenarEventos(eventos.lista).find((e) => e.fecha >= aTexto(new Date()))
   const cerrados = regalos.lista.filter((r) => !r.abierto).length
   const { fecha, texto } = config.cuentaAtras
   const dias = diasHasta(fecha)
-  const error = eventos.error || regalos.error
+  const error = eventos.error || regalos.error || cartas.error
 
   const textoRegalos =
     cerrados === 0 ? 'Descubre los niveles'
     : rol === 'autor' ? `${cerrados} sin abrir`
     : cerrados === 1 ? 'Tienes 1 regalo por abrir' : `Tienes ${cerrados} regalos por abrir`
+
+  const textoCartas =
+    rol === 'autor'
+      ? cartas.lista.length ? `${cartas.lista.length} escritas, ${cartasCerradas} sin abrir` : 'Escribe la primera'
+      : cartasCerradas ? (cartasCerradas === 1 ? '1 carta esperando' : `${cartasCerradas} cartas esperando`)
+      : cartas.lista.length ? 'Todas abiertas' : 'Todavía no hay cartas'
 
   return (
     <Pantalla antetitulo={saludo()} titulo={config.nombreApp}>
@@ -58,7 +66,9 @@ export function Inicio() {
           detalle={proximo ? `${fechaLarga(proximo.fecha)}${proximo.hora ? `, ${proximo.hora}` : ''}` : 'Añade el primero'}
         />
       </Link>
-      <Fila icono={<IconMail size={20} />} color="bg-salvia-claro text-salvia" titulo="Ábreme cuando…" detalle="Próximamente" />
+      <Link to="/cartas">
+        <Fila icono={<IconMail size={20} />} color="bg-salvia-claro text-salvia" titulo="Ábreme cuando…" detalle={cartas.cargando ? '' : textoCartas} />
+      </Link>
       <PaseFotos />
       {salir && <button onClick={salir} className="mt-4 text-sm text-suave underline">Cerrar sesión</button>}
     </Pantalla>

@@ -25,4 +25,5 @@ body {
 }
 @media (prefers-reduced-motion: no-preference) {
   .aparecer { animation: aparecer 1.2s ease-in; }
+  .aparecer-rapido { animation: aparecer 0.25s ease-out; }
 }

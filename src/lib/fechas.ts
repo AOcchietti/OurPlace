@@ -21,3 +21,8 @@ export function fechaLarga(texto: string): string {
   const t = aFecha(texto).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
+
+// Para marcas de tiempo completas (por ejemplo, cuándo se abrió una carta)
+export function diaDe(iso: string): string {
+  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
+}

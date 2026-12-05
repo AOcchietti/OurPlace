@@ -2,7 +2,7 @@
 import { aTexto } from './fechas'
 import type { Datos } from './datos'
 import { borrarFoto, listarFotos, subirFoto } from './fotosLocales'
-import type { Evento, Plan, Regalo, Tabla } from './tipos'
+import type { Carta, Evento, Marca, Plan, Regalo, Tabla } from './tipos'
 
 function leer<T>(tabla: Tabla, inicial: T[] = []): T[] {
   try {
@@ -51,6 +51,15 @@ export const datosLocales: Datos = {
     cambiarRegalo(x, { abierto: true })
     return true
   },
+
+  cartas: async () => leer<Carta>('cartas'),
+  crearCarta: async (c) => guardar('cartas', [...leer<Carta>('cartas'), { ...c, id: id() }]),
+  borrarCarta: async (x) => guardar('cartas', leer<Carta>('cartas').filter((c) => c.id !== x)),
+  abrirCarta: async (x) =>
+    guardar('cartas', leer<Carta>('cartas').map((c) => (c.id === x && !c.abiertaEn ? { ...c, abiertaEn: new Date().toISOString() } : c))),
+
+  records: async () => leer<Marca>('records'),
+  guardarRecord: async (juego, valor, rol) => guardar('records', [...leer<Marca>('records'), { juego, valor, rol }]),
 
   fotos: listarFotos,
   subirFoto,
