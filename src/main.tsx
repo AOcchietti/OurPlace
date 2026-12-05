@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Acceso } from './components/Acceso'
@@ -16,6 +16,8 @@ import { Memory } from './pages/Memory'
 import { Planes } from './pages/Planes'
 import { Regalos } from './pages/Regalos'
 
+const PaginaJuego = lazy(() => import('./juegos/paginas'))
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Festejos />
@@ -31,6 +33,9 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/juegos" element={<Juegos />} />
             <Route path="/juegos/ruleta" element={<Planes />} />
             <Route path="/juegos/memory" element={<Memory />} />
+            <Route path="/juegos/cuatro" element={<Suspense fallback={null}><PaginaJuego cual="cuatro" /></Suspense>} />
+            <Route path="/juegos/flota" element={<Suspense fallback={null}><PaginaJuego cual="flota" /></Suspense>} />
+            <Route path="/juegos/ajedrez" element={<Suspense fallback={null}><PaginaJuego cual="ajedrez" /></Suspense>} />
             <Route path="/cartas" element={<Cartas />} />
             <Route path="/bienvenida" element={<VistaPrevia />} />
             <Route path="*" element={<Navigate to="/" replace />} />

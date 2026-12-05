@@ -1,20 +1,44 @@
-import { IconCards, IconChartPie, IconChess, IconChevronRight, IconLock } from '@tabler/icons-react'
+import { IconCards, IconChartPie, IconChess, IconChevronRight, IconCircles, IconSailboat } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
 import { Fila } from '../components/Fila'
 import { Pantalla } from '../components/Pantalla'
+import { useLista } from '../lib/datos'
+import { useSesion } from '../lib/sesion'
+import type { JuegoTurnos } from '../lib/tipos'
 
-const flecha = <IconChevronRight size={18} className="text-suave" aria-hidden />
+const juegos = [
+  { ruta: 'ruleta', titulo: 'Ruleta de planes', detalle: 'Para cuando no sabemos qué hacer', Icono: IconChartPie, color: 'bg-rosa-claro text-rosa' },
+  { ruta: 'memory', titulo: 'Memory', detalle: 'Encontrá los pares de fotos', Icono: IconCards, color: 'bg-salvia-claro text-salvia' },
+  { ruta: 'cuatro', titulo: '4 en raya', detalle: 'Cuatro seguidas y ganás', Icono: IconCircles, color: 'bg-rosa-claro text-rosa' },
+  { ruta: 'flota', titulo: 'Hundir la flota', detalle: 'Tocado… ¡y hundido!', Icono: IconSailboat, color: 'bg-salvia-claro text-salvia' },
+  { ruta: 'ajedrez', titulo: 'Ajedrez', detalle: 'El clásico, por turnos', Icono: IconChess, color: 'bg-rosa-claro text-rosa' },
+]
 
 export function Juegos() {
+  const { rol } = useSesion()
+  const partidas = useLista('partidas')
+  // Muestra "Te toca" en los juegos donde la otra persona ya movió
+  const teToca = (j: string) => partidas.lista.some((p) => p.juego === (j as JuegoTurnos) && !p.ganador && p.turno === rol && p === partidas.lista.find((q) => q.juego === p.juego))
+
   return (
     <Pantalla antetitulo="Para pasar el rato" titulo="Juegos">
-      <Link to="/juegos/ruleta">
-        <Fila icono={<IconChartPie size={20} />} color="bg-rosa-claro text-rosa" titulo="Ruleta de planes" detalle="Para cuando no sabemos qué hacer" extra={flecha} />
-      </Link>
-      <Link to="/juegos/memory">
-        <Fila icono={<IconCards size={20} />} color="bg-salvia-claro text-salvia" titulo="Memory" detalle="Encontrá los pares de fotos" extra={flecha} />
-      </Link>
-      <Fila icono={<IconChess size={20} />} color="bg-rosa-claro/60 text-suave" titulo="Ajedrez" detalle="Se abrirá más adelante" extra={<IconLock size={18} className="text-suave" aria-label="Bloqueado" />} />
+      {juegos.map(({ ruta, titulo, detalle, Icono, color }) => (
+        <Link key={ruta} to={`/juegos/${ruta}`}>
+          <Fila
+            icono={<Icono size={20} />}
+            color={color}
+            titulo={titulo}
+            detalle={detalle}
+            extra={
+              teToca(ruta) ? (
+                <span className="rounded-full bg-rosa px-2.5 py-1 text-xs text-white">Te toca</span>
+              ) : (
+                <IconChevronRight size={18} className="text-suave" aria-hidden />
+              )
+            }
+          />
+        </Link>
+      ))}
     </Pantalla>
   )
 }

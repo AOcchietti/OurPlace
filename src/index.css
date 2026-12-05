@@ -69,3 +69,9 @@ body {
   100% { transform: translate3d(calc(var(--deriva) * 0.1), 112vh, 0) rotate(calc(var(--giro) * 0.4)); opacity: 0; }
 }
 .nevar { position: absolute; top: -40px; animation: nevar linear both; }
+
+/* 4 en raya: la última ficha cae desde arriba */
+@keyframes caer-ficha { from { transform: translateY(calc(var(--filas) * -110%)); } to { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .caer-ficha { animation: caer-ficha 0.35s cubic-bezier(0.5, 0, 0.75, 0) both; }
+}
