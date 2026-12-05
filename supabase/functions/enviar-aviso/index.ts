@@ -33,8 +33,9 @@ function unir(...partes: Uint8Array[]): Uint8Array {
 }
 
 async function hmac(clave: Uint8Array, datos: Uint8Array): Promise<Uint8Array> {
-  const k = await crypto.subtle.importKey('raw', clave, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  return new Uint8Array(await crypto.subtle.sign('HMAC', k, datos))
+  // new Uint8Array(...) copia el buffer: así compila con cualquier versión de TypeScript
+  const k = await crypto.subtle.importKey('raw', new Uint8Array(clave), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, new Uint8Array(datos)))
 }
 
 // Cifra el mensaje para un celular (Content-Encoding: aes128gcm)
@@ -43,7 +44,7 @@ export async function cifrar(mensaje: Uint8Array, p256dh: string, auth: string):
   const secreto = deB64url(auth)
   const efimero = (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair
   const publicaServidor = new Uint8Array(await crypto.subtle.exportKey('raw', efimero.publicKey))
-  const celular = await crypto.subtle.importKey('raw', publicaCelular, { name: 'ECDH', namedCurve: 'P-256' }, false, [])
+  const celular = await crypto.subtle.importKey('raw', new Uint8Array(publicaCelular), { name: 'ECDH', namedCurve: 'P-256' }, false, [])
   const compartido = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: celular }, efimero.privateKey, 256))
 
   const prkClave = await hmac(secreto, compartido)
@@ -52,8 +53,8 @@ export async function cifrar(mensaje: Uint8Array, p256dh: string, auth: string):
   const prk = await hmac(sal, ikm)
   const cek = (await hmac(prk, unir(texto.encode('Content-Encoding: aes128gcm\0'), new Uint8Array([1])))).slice(0, 16)
   const nonce = (await hmac(prk, unir(texto.encode('Content-Encoding: nonce\0'), new Uint8Array([1])))).slice(0, 12)
-  const aes = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt'])
-  const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, aes, unir(mensaje, new Uint8Array([2]))))
+  const aes = await crypto.subtle.importKey('raw', new Uint8Array(cek), 'AES-GCM', false, ['encrypt'])
+  const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: new Uint8Array(nonce) }, aes, new Uint8Array(unir(mensaje, new Uint8Array([2])))))
 
   const tamRegistro = new Uint8Array(4)
   new DataView(tamRegistro.buffer).setUint32(0, 4096)
@@ -86,7 +87,7 @@ export async function enviarPush(celular: Celular, mensaje: string, vapid: Vapid
       Urgency: 'high',
       Authorization: `vapid t=${jwt}, k=${vapid.publica}`,
     },
-    body: cuerpo,
+    body: new Uint8Array(cuerpo),
   })
 }
 
@@ -145,5 +146,4 @@ export async function manejar(pedido: Request, env: (k: string) => string | unde
 }
 
 // En Supabase (Deno) arranca el servidor; en las pruebas con Node no
-const deno = (globalThis as { Deno?: { serve: (f: (r: Request) => Promise<Response>) => void; env: { get: (k: string) => string | undefined } } }).Deno
-if (deno) deno.serve((pedido) => manejar(pedido, (k) => deno.env.get(k)))
+if (typeof Deno !== 'undefined') Deno.serve((pedido) => manejar(pedido, (k) => Deno.env.get(k)))
