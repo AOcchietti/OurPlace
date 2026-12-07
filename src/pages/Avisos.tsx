@@ -6,7 +6,6 @@ import { datos, useLista } from '../lib/datos'
 import { boton, botonSuave, tarjeta } from '../lib/estilos'
 import { festejar } from '../lib/festejo'
 import { activarPush, estadoPush, type EstadoPush } from '../lib/push'
-import { useSesion } from '../lib/sesion'
 import { supabase } from '../lib/supabase'
 import { haceCuanto } from '../lib/tiempo'
 import type { Aviso } from '../lib/tipos'
@@ -71,7 +70,6 @@ export function Avisos() {
 }
 
 function ActivarNotificaciones() {
-  const { rol } = useSesion()
   const [estado, setEstado] = useState<EstadoPush | null>(null)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -95,9 +93,8 @@ function ActivarNotificaciones() {
     }
   }
 
-  if (!supabase || !estado || estado === 'activo' || (estado === 'sin-clave' && rol !== 'autor')) return null
+  if (!supabase || !estado || estado === 'activo') return null
   const textos: Record<Exclude<EstadoPush, 'activo'>, string> = {
-    'sin-clave': 'Para que los avisos lleguen al celular falta configurar las notificaciones (lo explica el README).',
     instalar: 'Para que te lleguen al celular, primero agregá la app a la pantalla de inicio (Compartir → Agregar a inicio) y abrila desde ahí.',
     'no-soportado': 'Este navegador no permite notificaciones.',
     bloqueado: 'Las notificaciones están bloqueadas. Se pueden permitir desde los ajustes del celular.',

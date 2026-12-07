@@ -1,6 +1,7 @@
 // Manda al celular las notificaciones de los avisos nuevos del buzón.
-// Se pega entera en Supabase > Edge Functions > Deploy a new function > Via editor, con el nombre "enviar-aviso".
-// Necesita los secrets VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY (los genera "npm run claves-push").
+// Se publica en Supabase con el nombre "enviar-aviso" y sin verificación de JWT.
+// Las claves de las notificaciones (VAPID) las crea sola la primera vez y las guarda en la
+// base de datos (privado.ajustes). Si existen los secrets VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY, usa esos.
 // No usa librerías: el cifrado de las notificaciones (RFC 8291 y 8292) está hecho con Web Crypto.
 
 const CORS = {
@@ -91,6 +92,14 @@ export async function enviarPush(celular: Celular, mensaje: string, vapid: Vapid
   })
 }
 
+// Genera un par de claves VAPID: la pública en formato "raw" y la privada como "d" del JWK
+export async function nuevasClaves(): Promise<{ publica: string; privada: string }> {
+  const par = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair
+  const jwk = await crypto.subtle.exportKey('jwk', par.privateKey)
+  const publica = aB64url(unir(new Uint8Array([4]), deB64url(jwk.x!), deB64url(jwk.y!)))
+  return { publica, privada: jwk.d! }
+}
+
 const json = (datos: unknown, estado = 200) => new Response(JSON.stringify(datos), { status: estado, headers: { ...CORS, 'Content-Type': 'application/json' } })
 
 export async function manejar(pedido: Request, env: (k: string) => string | undefined): Promise<Response> {
@@ -103,16 +112,37 @@ export async function manejar(pedido: Request, env: (k: string) => string | unde
     secreta = undefined
   }
   secreta ??= env('SUPABASE_SERVICE_ROLE_KEY')
-  const vapid: Vapid = {
-    publica: env('VAPID_PUBLIC_KEY') ?? '',
-    privada: env('VAPID_PRIVATE_KEY') ?? '',
-    sujeto: env('VAPID_SUBJECT') || pedido.headers.get('origin') || 'mailto:rincon@example.org',
-  }
   if (!url || !secreta) return json({ error: 'Falta la configuración de Supabase' }, 500)
-  if (!vapid.publica || !vapid.privada) return json({ error: 'Faltan los secrets VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY' }, 500)
 
   const cabeceras: Record<string, string> = { apikey: secreta, 'Content-Type': 'application/json' }
   if (secreta.startsWith('eyJ')) cabeceras.Authorization = `Bearer ${secreta}` // clave vieja (service_role)
+  const rpc = async (nombre: string, cuerpo: unknown = {}) => {
+    const r = await fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST', headers: cabeceras, body: JSON.stringify(cuerpo) })
+    const datos = await r.json().catch(() => null)
+    if (!r.ok) throw new Error(`${nombre}: ${JSON.stringify(datos)}`)
+    return datos
+  }
+
+  // Claves: de los secrets, o de la base de datos (y si no hay, se crean una sola vez)
+  let claves = { publica: env('VAPID_PUBLIC_KEY') ?? '', privada: env('VAPID_PRIVATE_KEY') ?? '' }
+  try {
+    if (!claves.publica || !claves.privada) {
+      let [guardadas] = (await rpc('claves_push')) as { publica: string | null; privada: string | null }[]
+      if (!guardadas?.publica || !guardadas.privada) {
+        const nuevas = await nuevasClaves()
+        await rpc('guardar_claves_push', { p_publica: nuevas.publica, p_privada: nuevas.privada })
+        ;[guardadas] = await rpc('claves_push') // por si otra llamada las creó al mismo tiempo
+      }
+      claves = { publica: guardadas!.publica!, privada: guardadas!.privada! }
+    }
+  } catch (error) {
+    return json({ error: String(error) }, 500)
+  }
+  const vapid: Vapid = { ...claves, sujeto: env('VAPID_SUBJECT') || pedido.headers.get('origin') || 'mailto:rincon@example.org' }
+
+  // La app pide la clave pública para activar las notificaciones en un celular
+  const pedidoJson = (await pedido.json().catch(() => ({}))) as { accion?: string }
+  if (pedidoJson?.accion === 'clave') return json({ publica: vapid.publica })
 
   const r = await fetch(`${url}/rest/v1/rpc/tomar_avisos_pendientes`, { method: 'POST', headers: cabeceras, body: '{}' })
   const avisos = (await r.json()) as { id: string; para: string; titulo: string; cuerpo: string; ruta: string }[]

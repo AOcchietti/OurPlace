@@ -47,22 +47,16 @@ Para instalarla de verdad hay que publicarla (Vercel).
 hay que ejecutarlo en el SQL Editor. Todos menos `esquema.sql` y `fotos.sql` se pueden
 volver a ejecutar sin problema si no te acordás si ya lo hiciste.
 
-## Notificaciones al celular (opcional)
-Los avisos aparecen en el buzón de la app (la campanita) aunque no hagas esto. Para que
-además lleguen como notificación al celular:
+## Notificaciones al celular
+Los avisos aparecen en el buzón de la app (la campanita) igual. Para que además lleguen
+como notificación al celular hace falta la función `supabase/functions/enviar-aviso`
+publicada en Supabase con el nombre `enviar-aviso` y **sin** verificación de JWT
+(*Enforce JWT verification* desactivado). Las claves de las notificaciones las crea sola
+la primera vez: no hay que generar ni copiar nada.
 
-1. En la terminal, dentro del proyecto: `npm run claves-push`. Te muestra tres valores.
-2. Poné `VITE_VAPID_PUBLIC_KEY` en tu `.env.local` y en Vercel (*Environment Variables*).
-   En Vercel, después hay que volver a publicar (*Redeploy*).
-3. Supabase > **Edge Functions** > *Deploy a new function* > *Via Editor*. Nombre:
-   `enviar-aviso`. Borrá el código de ejemplo, pegá todo
-   `supabase/functions/enviar-aviso/index.ts` y tocá *Deploy function*.
-4. En esa función, en su configuración, desactivá *Enforce JWT verification* (o "Verify JWT").
-5. Supabase > **Edge Functions** > **Secrets**: agregá `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`
-   con los valores del paso 1. La privada no la compartas ni la subas a GitHub.
-6. En cada celular: abrí la app **desde el ícono de la pantalla de inicio**, entrá a la
-   campanita y tocá *Activar notificaciones*. En iPhone solo aparece si la app está
-   agregada a la pantalla de inicio.
+Después, en cada celular: abrí la app **desde el ícono de la pantalla de inicio**, entrá a la
+campanita y tocá *Activar notificaciones*. En iPhone solo aparece con la app agregada a la
+pantalla de inicio.
 
 Al publicar en Vercel hay que cargar esas dos variables en *Environment Variables*.
 El plan gratis pausa el proyecto después de una semana sin uso; se reactiva desde la web.

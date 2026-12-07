@@ -324,3 +324,27 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ============ Claves de las notificaciones ============
+-- Las crea sola la función enviar-aviso la primera vez; nadie tiene que copiarlas.
+create table if not exists privado.ajustes (
+  clave text primary key,
+  valor text not null default ''
+);
+
+create or replace function public.claves_push() returns table (publica text, privada text)
+language sql stable security definer set search_path = '' as $$
+  select (select valor from privado.ajustes where clave = 'vapid_publica'),
+         (select valor from privado.ajustes where clave = 'vapid_privada')
+$$;
+
+create or replace function public.guardar_claves_push(p_publica text, p_privada text) returns void
+language sql volatile security definer set search_path = '' as $$
+  insert into privado.ajustes (clave, valor) values ('vapid_publica', p_publica), ('vapid_privada', p_privada)
+  on conflict (clave) do nothing
+$$;
+
+revoke execute on function public.claves_push() from public, anon, authenticated;
+revoke execute on function public.guardar_claves_push(text, text) from public, anon, authenticated;
+grant execute on function public.claves_push() to service_role;
+grant execute on function public.guardar_claves_push(text, text) to service_role;
