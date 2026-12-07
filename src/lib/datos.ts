@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { datosLocales } from './local'
 import { datosRemotos } from './remoto'
 import { supabase } from './supabase'
-import type { Aviso, Carta, Evento, Foto, Juego, JuegoTurnos, Marca, Partida, Perfil, PerfilNuevo, Plan, Regalo, RegaloNuevo, Resultado, Rol, Suscripcion, Tabla, Valoracion } from './tipos'
+import type { Aviso, Carta, Evento, Foto, Juego, JuegoTurnos, Marca, Partida, Perfil, PerfilNuevo, Plan, PreguntaDia, Regalo, RegaloNuevo, Resultado, Rol, Suscripcion, Tabla, Valoracion } from './tipos'
 
 export type Datos = {
   eventos(): Promise<Evento[]>
@@ -34,7 +34,12 @@ export type Datos = {
   crearPartida(p: { juego: JuegoTurnos; estado: unknown; turno: Rol }, rol: Rol): Promise<void>
   // Devuelve false si ya no era tu turno (por ejemplo, si jugaste desde otro celular)
   jugar(id: string, cambios: { estado: unknown; turno: Rol; ganador?: Resultado }, rol: Rol): Promise<boolean>
-  terminarPartida(id: string, ganador: Resultado): Promise<void>
+  // Termina sin importar de quién es el turno (abandono o tiempo agotado). Con "estado" guarda también cómo quedó
+  terminarPartida(id: string, ganador: Resultado, estado?: unknown): Promise<void>
+  // Hundir la flota: cada uno avisa que acomodó sus barcos; cuando están los dos, arranca
+  flotaLista(id: string, barcos: number[][], rol: Rol): Promise<void>
+  preguntas(): Promise<PreguntaDia[]>
+  responder(fecha: string, texto: string, rol: Rol): Promise<void>
   avisos(): Promise<Aviso[]>
   marcarLeidos(ids: string[]): Promise<void>
   guardarSuscripcion(s: Suscripcion): Promise<void>

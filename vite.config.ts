@@ -11,7 +11,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // Suma al service worker el código de las notificaciones (public/push.js)
-      workbox: { importScripts: ['push.js'] },
+      workbox: {
+        importScripts: ['push.js'],
+        // El motor de ajedrez (casi 2 MB) no se baja al instalar: se guarda la primera vez que se juega contra la compu
+        globIgnores: ['stockfish/**'],
+        runtimeCaching: [{ urlPattern: /\/stockfish\//, handler: 'CacheFirst', options: { cacheName: 'motor-ajedrez' } }],
+      },
       includeAssets: ['apple-touch-icon.png'],
       manifest: {
         name: 'Nuestro rincón',

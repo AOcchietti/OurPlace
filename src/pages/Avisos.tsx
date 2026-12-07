@@ -1,4 +1,4 @@
-import { IconBell, IconBellOff, IconCalendar, IconChecks, IconDeviceGamepad2, IconGift, IconHeart, IconMail, IconPhoto, IconStar } from '@tabler/icons-react'
+import { IconBell, IconBellOff, IconCalendar, IconChecks, IconDeviceGamepad2, IconGift, IconHeart, IconMail, IconMessageCircleHeart, IconPhoto, IconStar } from '@tabler/icons-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Pantalla } from '../components/Pantalla'
@@ -18,6 +18,7 @@ const iconos: Record<string, ReactNode> = {
   foto: <IconPhoto size={18} />,
   juego: <IconDeviceGamepad2 size={18} />,
   record: <IconDeviceGamepad2 size={18} />,
+  pregunta: <IconMessageCircleHeart size={18} />,
 }
 
 export function Avisos() {

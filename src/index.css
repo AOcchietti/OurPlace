@@ -70,8 +70,15 @@ body {
 }
 .nevar { position: absolute; top: -40px; animation: nevar linear both; }
 
-/* 4 en raya: la última ficha cae desde arriba */
-@keyframes caer-ficha { from { transform: translateY(calc(var(--filas) * -110%)); } to { transform: none; } }
+/* 4 en raya: la última ficha cae por la columna y rebota un poco */
+@keyframes caer-ficha {
+  0% { transform: translateY(calc(var(--filas) * (-100% - 4px) - 16px)); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  58% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+  72% { transform: translateY(-16%); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  84% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+  92% { transform: translateY(-5%); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  100% { transform: translateY(0); }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .caer-ficha { animation: caer-ficha 0.35s cubic-bezier(0.5, 0, 0.75, 0) both; }
+  .caer-ficha { animation: caer-ficha calc(0.3s + var(--filas) * 0.07s) both; }
 }

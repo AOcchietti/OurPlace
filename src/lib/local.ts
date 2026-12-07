@@ -1,8 +1,10 @@
 // Modo de prueba: todo se guarda en este dispositivo. No protege nada.
+import { unirFlota, type EstadoFlota } from '../juegos/flotaReglas'
 import { aTexto } from './fechas'
+import { PREGUNTAS } from './preguntas'
 import type { Datos } from './datos'
 import { borrarFoto, listarFotos, subirFoto } from './fotosLocales'
-import type { Aviso, Carta, Evento, Marca, Partida, Perfil, Plan, Regalo, Tabla, Valoracion } from './tipos'
+import type { Aviso, Carta, Evento, Marca, Partida, Perfil, Plan, PreguntaDia, Regalo, Rol, Tabla, Valoracion } from './tipos'
 
 function leer<T>(tabla: Tabla, inicial: T[] = []): T[] {
   try {
@@ -38,6 +40,33 @@ const aDataUrl = (b: Blob) =>
 const id = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const ejemplos: Plan[] = ['Cine en casa', 'Picnic', 'Cocinar juntos', 'Paseo'].map((texto, i) => ({ id: `ej${i}`, texto }))
 const planes = () => leer<Plan>('planes', ejemplos)
+// Pregunta del día de prueba: cada fecha tiene siempre la misma pregunta y la misma hora (entre las 10 y las 22)
+function semilla(texto: string) {
+  let h = 2166136261
+  for (const c of texto) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  return h >>> 0
+}
+type Respuesta = { fecha: string; rol: Rol; texto: string }
+function preguntasDePrueba(): PreguntaDia[] {
+  const respuestas = leer<Respuesta>('preguntas')
+  const ahora = new Date()
+  let desde = localStorage.getItem('rincon.preguntas-desde')
+  if (!desde) {
+    desde = aTexto(ahora)
+    localStorage.setItem('rincon.preguntas-desde', desde)
+  }
+  const lista: PreguntaDia[] = []
+  for (const d = new Date(ahora); aTexto(d) >= desde && lista.length < 60; d.setDate(d.getDate() - 1)) {
+    const fecha = aTexto(d)
+    const minuto = 10 * 60 + (semilla(`hora${fecha}`) % (12 * 60))
+    if (fecha === aTexto(ahora) && ahora.getHours() * 60 + ahora.getMinutes() < minuto) continue
+    const p = PREGUNTAS[semilla(fecha) % PREGUNTAS.length]
+    const de = (r: Rol) => respuestas.find((x) => x.fecha === fecha && x.rol === r)?.texto
+    lista.push({ fecha, tema: p.tema, texto: p.texto, respuestas: { autor: de('autor'), pareja: de('pareja') }, respondio: { autor: !!de('autor'), pareja: !!de('pareja') } })
+  }
+  return lista
+}
+
 const cambiarRegalo = (regaloId: string, cambio: Partial<Regalo>) =>
   guardar('regalos', leer<Regalo>('regalos').map((r) => (r.id === regaloId ? { ...r, ...cambio } : r)))
 
@@ -100,8 +129,21 @@ export const datosLocales: Datos = {
     guardar('partidas', lista.map((q) => (q.id === x ? { ...q, ...cambios } : q)))
     return true
   },
-  terminarPartida: async (x, ganador) =>
-    guardar('partidas', leer<Partida>('partidas').map((q) => (q.id === x && !q.ganador ? { ...q, ganador } : q))),
+  terminarPartida: async (x, ganador, estado) =>
+    guardar('partidas', leer<Partida>('partidas').map((q) => (q.id === x && !q.ganador ? { ...q, ganador, ...(estado === undefined ? {} : { estado }) } : q))),
+  flotaLista: async (x, barcos, rol) =>
+    guardar('partidas', leer<Partida>('partidas').map((q) => {
+      if (q.id !== x || q.ganador) return q
+      const j = unirFlota(q.estado as EstadoFlota, q.turno, rol, barcos)
+      return { ...q, estado: j.estado, turno: j.turno }
+    })),
+
+  preguntas: async () => preguntasDePrueba(),
+  responder: async (fecha, texto, rol) => {
+    const lista = leer<Respuesta>('preguntas')
+    if (lista.some((r) => r.fecha === fecha && r.rol === rol)) return
+    guardar('preguntas', [...lista, { fecha, rol, texto: texto.trim() }])
+  },
 
   // Los avisos y las notificaciones necesitan Supabase
   avisos: async () => [] as Aviso[],

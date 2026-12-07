@@ -16,6 +16,7 @@ import { Inicio } from './pages/Inicio'
 import { Juegos } from './pages/Juegos'
 import { Memory } from './pages/Memory'
 import { Planes } from './pages/Planes'
+import { Preguntas } from './pages/Preguntas'
 import { Regalos } from './pages/Regalos'
 
 const PaginaJuego = lazy(() => import('./juegos/paginas'))
@@ -40,6 +41,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/juegos/ajedrez" element={<Suspense fallback={null}><PaginaJuego cual="ajedrez" /></Suspense>} />
             <Route path="/cartas" element={<Cartas />} />
             <Route path="/avisos" element={<Avisos />} />
+            <Route path="/preguntas" element={<Preguntas />} />
             <Route path="/bienvenida" element={<VistaPrevia />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

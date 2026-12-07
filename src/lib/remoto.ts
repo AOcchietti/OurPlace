@@ -1,7 +1,7 @@
 // Datos compartidos en Supabase. Quién puede ver qué lo deciden las reglas de supabase/esquema.sql
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Datos } from './datos'
-import type { Aviso, Partida, Perfil, Regalo, Valoracion } from './tipos'
+import type { Aviso, Partida, Perfil, PreguntaDia, Regalo, Tabla, Valoracion } from './tipos'
 
 const FALTA = 'A la base de datos le falta un paso: ejecutá en Supabase el archivo nuevo de la carpeta supabase (lo explica el README).'
 const FALLO = 'No se pudo conectar. Revisá tu conexión y probá de nuevo.'
@@ -23,6 +23,9 @@ type Fila = Omit<Regalo, 'abierto' | 'contenido' | 'codigo' | 'fecha'> & {
   abierto_en: string | null
   regalo_secretos: Secreto | Secreto[] | null
 }
+
+// Las listas que no son una tabla escuchan los cambios de otra
+const tablaReal: Partial<Record<Tabla, string>> = { preguntas: 'preguntas_del_dia' }
 
 const DURACION = 60 * 60 * 24 // segundos que vale cada enlace de foto
 const JPEG = { contentType: 'image/jpeg', cacheControl: '31536000' }
@@ -71,7 +74,22 @@ export function datosRemotos(db: SupabaseClient): Datos {
       )) as unknown[]
       return filas.length > 0
     },
-    terminarPartida: async (id, ganador) => void (await pedir(db.from('partidas').update({ ganador }).eq('id', id).is('ganador', null))),
+    terminarPartida: async (id, ganador, estado) =>
+      void (await pedir(db.from('partidas').update(estado === undefined ? { ganador } : { ganador, estado }).eq('id', id).is('ganador', null))),
+    flotaLista: async (id, barcos) => void (await pedir(db.rpc('flota_lista', { p_id: id, p_barcos: barcos }))),
+
+    preguntas: async () => {
+      // La base solo manda la respuesta del otro si ya respondiste la tuya
+      const filas = ((await pedir(db.rpc('preguntas_hechas'))) ?? []) as {
+        fecha: string; tema: string; texto: string; autor: string | null; pareja: string | null; respondio_autor: boolean; respondio_pareja: boolean
+      }[]
+      return filas.map((f): PreguntaDia => ({
+        fecha: f.fecha, tema: f.tema, texto: f.texto,
+        respuestas: { autor: f.autor ?? undefined, pareja: f.pareja ?? undefined },
+        respondio: { autor: f.respondio_autor, pareja: f.respondio_pareja },
+      }))
+    },
+    responder: async (fecha, texto) => void (await pedir(db.rpc('responder_pregunta', { p_fecha: fecha, p_texto: texto }))),
 
     avisos: async () => {
       const filas = ((await pedir(db.from('avisos').select('id, tipo, titulo, cuerpo, ruta, leido_en, creado_en').order('creado_en', { ascending: false }).limit(60))) ?? []) as {
@@ -199,7 +217,7 @@ export function datosRemotos(db: SupabaseClient): Datos {
     escuchar: (tabla, alCambiar) => {
       const canal = db
         .channel(`${tabla}-${Math.random().toString(36).slice(2)}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: tabla }, alCambiar)
+        .on('postgres_changes', { event: '*', schema: 'public', table: tablaReal[tabla] ?? tabla }, alCambiar)
         .subscribe()
       return () => void db.removeChannel(canal)
     },

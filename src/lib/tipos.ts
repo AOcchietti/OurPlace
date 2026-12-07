@@ -15,7 +15,7 @@ export type Regalo = {
 }
 export type RegaloNuevo = Pick<Regalo, 'nivel' | 'titulo' | 'metodo' | 'fecha' | 'codigo'> & { contenido: string }
 export type Rol = 'autor' | 'pareja'
-export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos' | 'cartas' | 'records' | 'perfiles' | 'valoraciones' | 'partidas' | 'avisos'
+export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos' | 'cartas' | 'records' | 'perfiles' | 'valoraciones' | 'partidas' | 'avisos' | 'preguntas'
 export type Valoracion = { eventoId: string; rol: Rol; estrellas: number; comentario: string }
 export type JuegoTurnos = 'ajedrez' | 'cuatro' | 'flota'
 export type Resultado = Rol | 'empate'
@@ -33,6 +33,8 @@ export type Suscripcion = { endpoint: string; p256dh: string; auth: string }
 export type Perfil = { rol: Rol; nombre: string; titulo?: string; siente?: string; busca: string[]; foto?: string; desde: string }
 export type PerfilNuevo = Omit<Perfil, 'foto' | 'desde'>
 export type Carta = { id: string; cuando: string; contenido: string; abiertaEn?: string }
-export type Juego = 'memory'
+export type Juego = 'memory' | 'memory-medio' | 'memory-dificil' | 'memory-experto'
 export type Marca = { juego: Juego; rol: Rol; valor: number }
 export type Foto = { id: string; url: string; mini: string; eventoId?: string }
+// Pregunta del día: la respuesta del otro solo llega cuando ya respondiste la tuya
+export type PreguntaDia = { fecha: string; tema: string; texto: string; respuestas: Partial<Record<Rol, string>>; respondio: Record<Rol, boolean> }

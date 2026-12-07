@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "preguntas-sql": "node scripts/preguntas-sql.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

@@ -29,7 +29,7 @@ Para instalarla de verdad hay que publicarla (Vercel).
 1. En https://supabase.com creá un proyecto nuevo (región de Europa, por ejemplo París).
 2. **SQL Editor**: pegá y ejecutá (Run), de a uno y en este orden, los archivos de la
    carpeta `supabase/`: `esquema.sql`, `fotos.sql`, `cartas-y-records.sql`, `perfiles.sql`,
-   `registro.sql` y `planes-juegos-y-avisos.sql`.
+   `registro.sql`, `planes-juegos-y-avisos.sql` y `juegos-y-pregunta-del-dia.sql`.
 3. Opcional, pero recomendado: para que solo ella pueda crear la segunda cuenta, ejecutá
    esto con su mail entre las comillas:
 
@@ -47,6 +47,17 @@ Para instalarla de verdad hay que publicarla (Vercel).
 hay que ejecutarlo en el SQL Editor. Todos menos `esquema.sql` y `fotos.sql` se pueden
 volver a ejecutar sin problema si no te acordás si ya lo hiciste.
 
+## Pregunta del día
+Sale una por día a una hora al azar entre las 10 y las 22 (hora de España) y arranca cuando
+están las dos cuentas. La respuesta del otro se ve recién cuando respondés la tuya.
+Para que la notificación llegue justo a esa hora, después de `juegos-y-pregunta-del-dia.sql`
+ejecutá esto con tu *Project URL* entre las comillas:
+
+    update privado.ajustes set valor = 'https://TU-PROYECTO.supabase.co' where clave = 'url_proyecto';
+
+Las preguntas están en `src/lib/preguntas.json`. Para sumar más: agregalas **al final**,
+ejecutá `npm run preguntas-sql` y volvé a correr `juegos-y-pregunta-del-dia.sql`.
+
 ## Notificaciones al celular
 Los avisos aparecen en el buzón de la app (la campanita) igual. Para que además lleguen
 como notificación al celular hace falta la función `supabase/functions/enviar-aviso`
@@ -58,7 +69,7 @@ Después, en cada celular: abrí la app **desde el ícono de la pantalla de inic
 campanita y tocá *Activar notificaciones*. En iPhone solo aparece con la app agregada a la
 pantalla de inicio.
 
-Al publicar en Vercel hay que cargar esas dos variables en *Environment Variables*.
+Al publicar en Vercel hay que cargar las variables del `.env.local` en *Environment Variables*.
 El plan gratis pausa el proyecto después de una semana sin uso; se reactiva desde la web.
 
 ## Dónde está cada cosa
@@ -68,19 +79,22 @@ El plan gratis pausa el proyecto después de una semana sin uso; se reactiva des
 - `src/pages/`: una pantalla por archivo
 - `src/components/Recorrido.tsx`: la bienvenida de la primera vez
 - `src/lib/festejo.ts`: corazones, nieve, adornos, globos y confeti
-- `src/juegos/`: 4 en raya, hundir la flota y ajedrez
+- `src/juegos/`: 4 en raya, hundir la flota y ajedrez (`motor.ts` es la compu del ajedrez)
+- `public/stockfish/`: el motor de ajedrez Stockfish (licencia GPL-3, ver `LICENCIA-GPL3.txt`)
+- `src/lib/preguntas.json`: las preguntas del día
 - `supabase/functions/enviar-aviso/`: la función que manda las notificaciones
 - `src/lib/local.ts` y `src/lib/remoto.ts`: dónde se guardan los datos
 - `supabase/`: tablas y reglas de quién puede ver qué
 
 ## Estado
 - Funciona: bienvenida interactiva con carnet, festejos navideños, contador de tiempo
-  juntos, galería, calendario con estrellas, comentarios y fotos de cada plan, cartas
-  "Abrime cuando…", regalos por niveles, ruleta, memory, 4 en raya, hundir la flota,
-  ajedrez y buzón de avisos.
+  juntos, pregunta del día, galería, calendario con estrellas, comentarios y fotos de cada
+  plan, cartas "Abrime cuando…", regalos por niveles, ruleta, memory con cuatro niveles,
+  4 en raya, hundir la flota (10x10, cada uno acomoda sus barcos), ajedrez (con reloj y
+  contra la compu en cinco niveles) y buzón de avisos.
 - Con Supabase: registro (máximo dos cuentas), login, datos compartidos y avisos
   automáticos. Las notificaciones al celular necesitan los pasos de arriba.
-- Pendiente: editar el perfil, mapa, preguntas y chat.
+- Pendiente: editar el perfil, mapa y chat.
 
 Sin `.env.local` la app está en modo de prueba: todo queda en el dispositivo y no protege
 nada. Lo que cargues en modo de prueba **no pasa** a Supabase.

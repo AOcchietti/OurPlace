@@ -5,6 +5,7 @@ import { Contador } from '../components/Contador'
 import { Fila } from '../components/Fila'
 import { Pantalla } from '../components/Pantalla'
 import { PaseFotos } from '../components/PaseFotos'
+import { PreguntaHoy } from '../components/PreguntaHoy'
 import { config } from '../config'
 import { ordenarEventos, useLista } from '../lib/datos'
 import { aTexto, fechaLarga } from '../lib/fechas'
@@ -69,6 +70,7 @@ export function Inicio() {
       {!supabase && <p className="text-xs text-suave">Modo de prueba: se guarda solo en este dispositivo.</p>}
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
       <Contador />
+      <PreguntaHoy nombreSuyo={suyo?.nombre ?? 'tu pareja'} hayPareja={!!suyo} />
       <Link to="/regalos">
         <Fila icono={<IconGift size={20} />} color="bg-rosa-claro text-rosa" titulo="Regalos" detalle={textoRegalos} />
       </Link>

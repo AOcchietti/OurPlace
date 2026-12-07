@@ -8,17 +8,22 @@ import type { JuegoTurnos } from '../lib/tipos'
 
 const juegos = [
   { ruta: 'ruleta', titulo: 'Ruleta de planes', detalle: 'Para cuando no sabemos qué hacer', Icono: IconChartPie, color: 'bg-rosa-claro text-rosa' },
-  { ruta: 'memory', titulo: 'Memory', detalle: 'Encontrá los pares de fotos', Icono: IconCards, color: 'bg-salvia-claro text-salvia' },
+  { ruta: 'memory', titulo: 'Memory', detalle: 'Encontrá los pares, en cuatro niveles', Icono: IconCards, color: 'bg-salvia-claro text-salvia' },
   { ruta: 'cuatro', titulo: '4 en raya', detalle: 'Cuatro seguidas y ganás', Icono: IconCircles, color: 'bg-rosa-claro text-rosa' },
   { ruta: 'flota', titulo: 'Hundir la flota', detalle: 'Tocado… ¡y hundido!', Icono: IconSailboat, color: 'bg-salvia-claro text-salvia' },
-  { ruta: 'ajedrez', titulo: 'Ajedrez', detalle: 'El clásico, por turnos', Icono: IconChess, color: 'bg-rosa-claro text-rosa' },
+  { ruta: 'ajedrez', titulo: 'Ajedrez', detalle: 'Entre nosotros o contra la compu', Icono: IconChess, color: 'bg-rosa-claro text-rosa' },
 ]
 
 export function Juegos() {
   const { rol } = useSesion()
   const partidas = useLista('partidas')
-  // Muestra "Te toca" en los juegos donde la otra persona ya movió
-  const teToca = (j: string) => partidas.lista.some((p) => p.juego === (j as JuegoTurnos) && !p.ganador && p.turno === rol && p === partidas.lista.find((q) => q.juego === p.juego))
+  // Muestra "Te toca" en los juegos donde la otra persona ya movió (o, en la flota, si te falta acomodar los barcos)
+  const teToca = (j: string) => {
+    const p = partidas.lista.find((q) => q.juego === (j as JuegoTurnos))
+    if (!p || p.ganador) return false
+    const e = p.estado as { fase?: string; flotas?: Record<string, unknown> } | null
+    return e?.fase === 'colocando' ? !e.flotas?.[rol] : p.turno === rol
+  }
 
   return (
     <Pantalla antetitulo="Para pasar el rato" titulo="Juegos">

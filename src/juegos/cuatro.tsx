@@ -54,7 +54,8 @@ function Tablero({ estado, turno, ganador, puedoJugar, nombre, jugar }: PropsTab
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1 rounded-2xl bg-rosa-claro p-2">
+      {/* El tablero recorta: la ficha nueva entra desde el borde de arriba y baja por su columna */}
+      <div className="grid grid-cols-7 gap-1 overflow-hidden rounded-2xl bg-rosa-claro p-2">
         {Array.from({ length: COLS }, (_, col) => (
           <button key={col} type="button" onClick={() => soltar(col)} disabled={!puedoJugar || caer(celdas, col) < 0}
             aria-label={`Columna ${col + 1}`} className="flex flex-col gap-1 rounded-xl p-0.5 enabled:active:bg-white/40">
@@ -62,12 +63,17 @@ function Tablero({ estado, turno, ganador, puedoJugar, nombre, jugar }: PropsTab
               const i = f * COLS + col
               const quien = celdas[i]
               return (
-                <span key={f} className="relative aspect-square w-full overflow-hidden rounded-full bg-white">
+                <span key={f} className="relative aspect-square w-full rounded-full bg-white">
                   {quien && (
                     <span
-                      className={`absolute inset-0 rounded-full ${i === ultima ? 'caer-ficha' : ''} ${ganadora?.includes(i) ? 'latir ring-4 ring-white ring-inset' : ''}`}
-                      style={{ background: color[quien], '--filas': f + 1 } as React.CSSProperties}
-                    />
+                      className={`absolute inset-0 z-[1] rounded-full ${i === ultima ? 'caer-ficha' : ''}`}
+                      style={{ '--filas': f + 1 } as React.CSSProperties}
+                    >
+                      <span
+                        className={`block size-full rounded-full ${ganadora?.includes(i) ? 'latir ring-4 ring-white ring-inset' : ''}`}
+                        style={{ background: color[quien] }}
+                      />
+                    </span>
                   )}
                 </span>
               )
@@ -83,7 +89,7 @@ export const cuatro: DefJuego<EstadoCuatro> = {
   juego: 'cuatro',
   nombre: '4 en raya',
   lema: 'Cuatro seguidas y ganás',
-  modoLocal: 'mismo',
+  modos: ['mismo'],
   nombresLocales: { autor: 'Rosa', pareja: 'Dorado' },
   inicial: (yo) => ({ estado: { celdas: Array(COLS * FILAS).fill(null) }, turno: alAzar(yo, otro(yo)) }),
   Tablero,
