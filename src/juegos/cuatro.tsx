@@ -1,4 +1,6 @@
 import type { Rol } from '../lib/tipos'
+import { useEffect } from 'react'
+import { sonar } from '../lib/sonidos'
 import { alAzar, otro, type DefJuego, type PropsTablero } from './tipos'
 
 const COLS = 7
@@ -34,6 +36,13 @@ export function linea(celdas: (Rol | null)[], i: number): number[] | null {
 
 function Tablero({ estado, turno, ganador, puedoJugar, nombre, jugar }: PropsTablero<EstadoCuatro>) {
   const { celdas, ultima, linea: ganadora } = estado
+  // Suena cuando aparece una ficha nueva (la propia o la del otro), al terminar de caer
+  const filaUltima = ultima === undefined ? 0 : Math.floor(ultima / COLS)
+  useEffect(() => {
+    if (ultima === undefined) return
+    const t = setTimeout(() => sonar('ficha'), 180 + filaUltima * 45)
+    return () => clearTimeout(t)
+  }, [ultima, filaUltima])
 
   function soltar(col: number) {
     const i = caer(celdas, col)
@@ -55,7 +64,7 @@ function Tablero({ estado, turno, ganador, puedoJugar, nombre, jugar }: PropsTab
         ))}
       </div>
       {/* El tablero recorta: la ficha nueva entra desde el borde de arriba y baja por su columna */}
-      <div className="grid grid-cols-7 gap-1 overflow-hidden rounded-2xl bg-rosa-claro p-2">
+      <div data-sin-toque className="grid grid-cols-7 gap-1 overflow-hidden rounded-2xl bg-rosa-claro p-2">
         {Array.from({ length: COLS }, (_, col) => (
           <button key={col} type="button" onClick={() => soltar(col)} disabled={!puedoJugar || caer(celdas, col) < 0}
             aria-label={`Columna ${col + 1}`} className="flex flex-col gap-1 rounded-xl p-0.5 enabled:active:bg-white/40">

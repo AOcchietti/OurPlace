@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { datosLocales } from './local'
 import { datosRemotos } from './remoto'
 import { supabase } from './supabase'
-import type { Aviso, Carta, Evento, Foto, Ganada, Juego, JuegoTurnos, Marca, Partida, Perfil, PerfilNuevo, Plan, PreguntaDia, Regalo, RegaloNuevo, Resultado, Rol, Suscripcion, Tabla, Valoracion } from './tipos'
+import type { Ajuste, Album, Aviso, Carta, Evento, Foto, Ganada, Juego, JuegoTurnos, Marca, Partida, Perfil, PerfilNuevo, Plan, PreguntaDia, Regalo, RegaloNuevo, Resultado, Rol, Suscripcion, Tabla, Valoracion } from './tipos'
 
 export type Datos = {
   eventos(): Promise<Evento[]>
@@ -18,10 +18,10 @@ export type Datos = {
   marcarEntregado(id: string, entregado: boolean): Promise<void>
   abrirRegalo(id: string, codigo?: string): Promise<boolean>
   fotos(): Promise<Foto[]>
-  subirFoto(grande: Blob, mini: Blob, eventoId?: string): Promise<void>
+  subirFoto(grande: Blob, mini: Blob, eventoId?: string): Promise<string> // devuelve el id de la foto nueva
   borrarFoto(id: string): Promise<void>
   cartas(): Promise<Carta[]>
-  crearCarta(c: Pick<Carta, 'cuando' | 'contenido'>): Promise<void>
+  crearCarta(c: Pick<Carta, 'cuando' | 'contenido'>, audio?: Blob): Promise<void>
   borrarCarta(id: string): Promise<void>
   abrirCarta(id: string): Promise<void>
   records(): Promise<Marca[]>
@@ -43,6 +43,17 @@ export type Datos = {
   // Partida jugada en un mismo celular: solo se guarda quién ganó, para el podio
   guardarResultado(juego: JuegoTurnos, ganador: Rol | 'empate', rol: Rol): Promise<void>
   podio(): Promise<Ganada[]>
+
+  albumes(): Promise<Album[]>
+  crearAlbum(nombre: string): Promise<string>
+  renombrarAlbum(id: string, nombre: string): Promise<void>
+  borrarAlbum(id: string): Promise<void> // las fotos no se borran
+  agregarAlAlbum(id: string, fotos: string[]): Promise<void>
+  quitarDelAlbum(id: string, foto: string): Promise<void>
+
+  configuracion(): Promise<Ajuste[]>
+  guardarConfiguracion(clave: string, valor: unknown): Promise<void>
+  cambiarClave(nueva: string): Promise<void> // contraseña de la cuenta
   preguntas(): Promise<PreguntaDia[]>
   responder(fecha: string, texto: string, rol: Rol): Promise<void>
   avisos(): Promise<Aviso[]>
@@ -97,7 +108,7 @@ export function useLista<T extends Tabla>(tabla: T) {
     }
   }
 
-  return { lista, cargando, error, hacer }
+  return { lista, cargando, error, hacer, recargar }
 }
 
 export const ordenarEventos = (lista: Evento[]) =>

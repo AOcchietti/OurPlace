@@ -1,6 +1,7 @@
-import { IconChristmasTree, IconHeart } from '@tabler/icons-react'
+import { IconCalendarHeart, IconChristmasTree, IconHeart } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { config } from '../config'
+import { useCartel } from '../lib/cartel'
 import { aFecha, diasHasta } from '../lib/fechas'
 
 // Años, meses y días de calendario entre dos fechas, más la hora del día
@@ -24,6 +25,7 @@ const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : vari
 
 export function Contador() {
   const [ahora, setAhora] = useState(() => new Date())
+  const { cartel } = useCartel()
   useEffect(() => {
     const reloj = setInterval(() => setAhora(new Date()), 1000)
     return () => clearInterval(reloj)
@@ -32,7 +34,8 @@ export function Contador() {
   const desde = aFecha(config.juntosDesde)
   const t = tiempoJuntos(desde, ahora)
   const totalDias = -diasHasta(config.juntosDesde, ahora)
-  const faltan = diasHasta(config.cuentaAtras.fecha, ahora)
+  const faltan = cartel.fecha ? diasHasta(cartel.fecha, ahora) : null
+  const Icono = /navidad|noel|pesebre/i.test(cartel.texto) ? IconChristmasTree : IconCalendarHeart
   const fechaInicio = desde.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })
 
   if (totalDias < 0) return null
@@ -43,7 +46,7 @@ export function Contador() {
   ]
 
   return (
-    <section aria-label="Tiempo juntos" className="flex flex-col items-center gap-2 rounded-2xl bg-rosa-claro px-4 py-5 text-center">
+    <section aria-label="Tiempo juntos" className="flex flex-col items-center gap-2 rounded-2xl bg-rosa-claro/85 px-4 py-5 text-center backdrop-blur-sm">
       <p className="flex items-center gap-1.5 text-sm text-rosa">
         <IconHeart size={16} className="latir" aria-hidden /> Juntos desde el {fechaInicio}
       </p>
@@ -59,13 +62,12 @@ export function Contador() {
         {dos(t.horas)} h {dos(t.minutos)} min {dos(t.segundos)} s
       </p>
       <p className="text-xs text-suave">{totalDias.toLocaleString('es-AR')} días de nosotros</p>
-      {faltan > 0 && faltan <= 60 && (
+      {cartel.mostrar && cartel.texto.trim() && (faltan === null || faltan >= 0) && (
         <span className="mt-1 flex items-center gap-1 rounded-full bg-white/70 px-3 py-1 text-xs text-salvia">
-          <IconChristmasTree size={14} aria-hidden />
-          {faltan === 1 ? 'Mañana es' : `Faltan ${faltan} días para`} {config.cuentaAtras.texto}
+          <Icono size={14} aria-hidden />
+          {faltan === null ? cartel.texto : faltan === 0 ? `¡Hoy es ${cartel.texto}!` : `${faltan === 1 ? 'Mañana es' : `Faltan ${faltan} días para`} ${cartel.texto}`}
         </span>
       )}
-      {faltan === 0 && <span className="mt-1 rounded-full bg-white/70 px-3 py-1 text-xs text-salvia">¡Feliz {config.cuentaAtras.texto}!</span>}
     </section>
   )
 }

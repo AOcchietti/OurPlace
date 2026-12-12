@@ -1,6 +1,7 @@
-import { IconMail, IconMailOpened, IconTrash, IconX } from '@tabler/icons-react'
+import { IconMail, IconMailOpened, IconMicrophone, IconTrash, IconX } from '@tabler/icons-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { CambiarRol } from '../components/CambiarRol'
+import { Grabadora } from '../components/Grabadora'
 import { Pantalla } from '../components/Pantalla'
 import { datos, useLista } from '../lib/datos'
 import { boton, botonSuave, campo, tarjeta } from '../lib/estilos'
@@ -57,7 +58,7 @@ export function Cartas() {
                     {c.abiertaEn ? <IconMailOpened size={20} aria-hidden /> : <IconMail size={20} aria-hidden />}
                   </span>
                   <span className="min-w-0">
-                    <span className="block break-words">…{c.cuando}</span>
+                    <span className="flex items-center gap-1 break-words">…{c.cuando}{c.audio && <IconMicrophone size={15} className="shrink-0 text-rosa" aria-label="Tiene audio" />}</span>
                     <span className="block text-sm text-suave">
                       {soyAutor
                         ? c.abiertaEn ? `La abrió el ${diaDe(c.abiertaEn)}` : 'Sin abrir'
@@ -95,7 +96,8 @@ function Lectura({ carta, cerrar }: { carta: Carta; cerrar: () => void }) {
           <IconX size={20} />
         </button>
         <h2 id="titulo-carta" className="pr-6 font-titulo text-xl text-rosa">Abrime cuando {carta.cuando}</h2>
-        <p className="font-titulo text-lg leading-relaxed break-words whitespace-pre-wrap">{carta.contenido}</p>
+        {carta.audio && <audio src={carta.audio} controls autoPlay className="w-full" />}
+        {carta.contenido && <p className="font-titulo text-lg leading-relaxed break-words whitespace-pre-wrap">{carta.contenido}</p>}
       </article>
     </div>
   )
@@ -105,6 +107,7 @@ function Escribir({ hacer }: { hacer: (accion: () => Promise<unknown>) => Promis
   const [abierto, setAbierto] = useState(false)
   const [cuando, setCuando] = useState('')
   const [contenido, setContenido] = useState('')
+  const [audio, setAudio] = useState<Blob | null>(null)
   const [aviso, setAviso] = useState('')
   const [guardando, setGuardando] = useState(false)
 
@@ -113,14 +116,15 @@ function Escribir({ hacer }: { hacer: (accion: () => Promise<unknown>) => Promis
   async function enviar(e: FormEvent) {
     e.preventDefault()
     if (!cuando.trim()) return setAviso('Completá "Abrime cuando…".')
-    if (!contenido.trim()) return setAviso('La carta está vacía.')
+    if (!contenido.trim() && !audio) return setAviso('Escribí algo o grabá un audio.')
     setAviso('')
     setGuardando(true)
-    const bien = await hacer(() => datos.crearCarta({ cuando: cuando.trim(), contenido: contenido.trim() }))
+    const bien = await hacer(() => datos.crearCarta({ cuando: cuando.trim(), contenido: contenido.trim() }, audio ?? undefined))
     setGuardando(false)
     if (!bien) return
     setCuando('')
     setContenido('')
+    setAudio(null)
     setAbierto(false)
   }
 
@@ -141,9 +145,10 @@ function Escribir({ hacer }: { hacer: (accion: () => Promise<unknown>) => Promis
         La carta
         <textarea className={`${campo} font-titulo`} rows={8} maxLength={5000} value={contenido} onChange={(e) => setContenido(e.target.value)} />
       </label>
+      <Grabadora audio={audio} cambiar={setAudio} />
       {aviso && <p role="alert" className="text-sm text-rosa">{aviso}</p>}
       <div className="flex gap-2">
-        <button className={`${boton} flex-1`} disabled={guardando}>Guardar carta</button>
+        <button className={`${boton} flex-1`} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar carta'}</button>
         <button type="button" className={botonSuave} onClick={() => setAbierto(false)}>Cancelar</button>
       </div>
     </form>

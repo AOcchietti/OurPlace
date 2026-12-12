@@ -4,6 +4,7 @@ import { Pantalla } from '../components/Pantalla'
 import { datos, useLista } from '../lib/datos'
 import { boton, botonSuave } from '../lib/estilos'
 import { festejar } from '../lib/festejo'
+import { sonar } from '../lib/sonidos'
 import { useSesion } from '../lib/sesion'
 import type { Resultado, Rol } from '../lib/tipos'
 import { otro, type DefJuego, type Jugada, type Modo, type ModoLocal } from './tipos'
@@ -86,7 +87,9 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
   const visto = useRef<Record<string, Resultado | undefined>>({})
   useEffect(() => {
     if (!actual) return
-    if (actual.id in visto.current && !visto.current[actual.id] && actual.ganador === rol) festejar('confeti')
+    const recien = actual.id in visto.current && !visto.current[actual.id] && actual.ganador
+    if (recien && actual.ganador === rol) festejar('confeti')
+    else if (recien && actual.ganador === otro(rol)) sonar('derrota')
     visto.current[actual.id] = actual.ganador
   }, [actual, rol])
 
@@ -129,6 +132,7 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
         setLocales((l) => {
           const nueva = { ...j, creada: l.compu?.creada }
           guardarLocal(def.juego, 'compu', nueva)
+          if (j.ganador === 'pareja') sonar('derrota')
           return { ...l, compu: nueva }
         })
       } catch {

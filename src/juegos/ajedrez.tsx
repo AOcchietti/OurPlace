@@ -3,6 +3,7 @@ import { Chess, type Square } from 'chess.js'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chessboard } from 'react-chessboard'
 import { boton } from '../lib/estilos'
+import { sonar } from '../lib/sonidos'
 import type { Rol } from '../lib/tipos'
 import { jugadaDeLaCompu, NIVELES, precalentar } from './motor'
 import { otro, type DefJuego, type Jugada, type PropsPreparar, type PropsTablero } from './tipos'
@@ -56,6 +57,15 @@ function Reloj({ nombre, ms, activo }: { nombre: string; ms: number; activo: boo
 
 function Tablero({ estado, turno, ganador, yo, puedoJugar, modo, nombre, jugar, terminar }: PropsTablero<EstadoAjedrez>) {
   const partida = useMemo(() => new Chess(estado.fen), [estado.fen])
+  // Sonido de cada jugada: madera, captura o jaque
+  const piezas = estado.fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').length
+  const antes = useRef<{ fen: string; piezas: number } | null>(null)
+  useEffect(() => {
+    const previo = antes.current
+    antes.current = { fen: estado.fen, piezas }
+    if (!previo || previo.fen === estado.fen || !estado.ultima) return
+    sonar(partida.inCheck() ? 'jaque' : piezas < previo.piezas ? 'captura' : 'movimiento')
+  }, [estado.fen, estado.ultima, piezas, partida])
   const [elegida, setElegida] = useState<string | null>(null)
   const colorDe = (r: Rol): Color => (r === estado.blancas ? 'w' : 'b')
   const rolDe = (c: Color) => (c === 'w' ? estado.blancas : otro(estado.blancas))

@@ -1,30 +1,16 @@
-import { IconArrowLeft, IconCamera, IconCrown, IconDeviceTv, IconGift, IconHeart, IconMapPin, IconTrophy, IconX } from '@tabler/icons-react'
+import { IconArrowLeft, IconCamera, IconHeart, IconX } from '@tabler/icons-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { config } from '../config'
 import { datos } from '../lib/datos'
 import { boton, botonSuave, campo } from '../lib/estilos'
 import { festejar, festejarBienvenida, marcarFestejado } from '../lib/festejo'
 import { reducir } from '../lib/imagen'
+import { busquedas, sentimientos, titulos, TITULO_AUTOR } from '../lib/opcionesPerfil'
 import type { Rol } from '../lib/tipos'
 import { Avatar } from './Avatar'
 import { ElegirFoto } from './ElegirFoto'
 import { Escurridizo } from './Escurridizo'
 import { Romper } from './Romper'
-
-const titulos = [
-  { texto: 'Reina del rincón', Icono: IconCrown },
-  { texto: 'Jefa de planes', Icono: IconMapPin },
-  { texto: 'Fotógrafa oficial', Icono: IconCamera },
-  { texto: 'Inspectora de regalos', Icono: IconGift },
-  { texto: 'Campeona de memory', Icono: IconTrophy },
-  { texto: 'Dueña del control remoto', Icono: IconDeviceTv },
-]
-const sentimientos = [
-  { texto: 'Lo amo', respuesta: 'Uf, se va a poner re contento.' },
-  { texto: 'Lo quiero mucho', respuesta: 'Él también te quiere. Más.' },
-  { texto: 'Es un genio', respuesta: 'Eso ya lo sabíamos.' },
-]
-const busquedas = ['Planes juntos', 'Sorpresas', 'Fotos lindas', 'Cartas', 'Mimos', 'Ganarle al memory', 'Un poco de todo']
 
 type Paso = 'regalo' | 'hola' | 'nombre' | 'titulo' | 'siente' | 'busca' | 'foto' | 'listo'
 
@@ -101,7 +87,7 @@ export function Recorrido({ rol, prueba, alTerminar }: { rol: Rol; prueba?: bool
     }
   }
 
-  const tituloFinal = ella ? titulo : 'Desarrollador oficial'
+  const tituloFinal = ella ? titulo : TITULO_AUTOR
   const elegido = (activo: boolean) =>
     `rounded-2xl border transition-colors ${activo ? 'pop border-rosa bg-rosa-claro text-rosa' : 'border-borde bg-white'}`
 

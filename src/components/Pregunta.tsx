@@ -4,6 +4,7 @@ import { boton, campo, tarjeta } from '../lib/estilos'
 import { fechaLarga } from '../lib/fechas'
 import { TEMAS } from '../lib/preguntas'
 import { otro } from '../juegos/tipos'
+import { sonar } from '../lib/sonidos'
 import type { PreguntaDia, Rol } from '../lib/tipos'
 
 // Una pregunta con las dos respuestas. La del otro se ve recién cuando respondiste la tuya.
@@ -24,7 +25,10 @@ export function Pregunta({ p, rol, nombreSuyo, responder, conFecha }: {
     e.preventDefault()
     if (!texto.trim()) return
     setEnviando(true)
-    if (await responder(texto.trim())) setTexto('')
+    if (await responder(texto.trim())) {
+      sonar('enviar')
+      setTexto('')
+    }
     setEnviando(false)
   }
 

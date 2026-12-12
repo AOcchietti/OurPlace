@@ -1,15 +1,17 @@
-import { IconBell, IconCalendar, IconGift, IconMail, IconPhotoPlus } from '@tabler/icons-react'
+import { IconBell, IconCalendar, IconDeviceGamepad2, IconGift, IconMail } from '@tabler/icons-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Contador } from '../components/Contador'
 import { Fila } from '../components/Fila'
+import { MenuLateral } from '../components/MenuLateral'
 import { Pantalla } from '../components/Pantalla'
-import { FondoFotos } from '../components/FondoFotos'
 import { PreguntaHoy } from '../components/PreguntaHoy'
 import { config } from '../config'
+import { teToca } from '../juegos/pendiente'
 import { ordenarEventos, useLista } from '../lib/datos'
-import { tarjeta } from '../lib/estilos'
 import { aTexto, fechaLarga } from '../lib/fechas'
+import { JUEGOS } from '../lib/podio'
 import { useSesion } from '../lib/sesion'
 import { supabase } from '../lib/supabase'
 
@@ -20,37 +22,36 @@ function saludo() {
   return 'Buenas noches'
 }
 
+// El inicio muestra solo lo que está pasando: regalos por abrir, el próximo plan, cartas esperando, partidas abiertas
 export function Inicio() {
-  const { rol, salir } = useSesion()
+  const { rol } = useSesion()
   const eventos = useLista('eventos')
   const regalos = useLista('regalos')
   const cartas = useLista('cartas')
   const perfiles = useLista('perfiles')
   const avisos = useLista('avisos')
-  const fotos = useLista('fotos')
+  const partidas = useLista('partidas')
+  const [menu, setMenu] = useState(false)
   const sinLeer = avisos.lista.filter((a) => !a.leido).length
   const mio = perfiles.lista.find((p) => p.rol === rol)
   const suyo = perfiles.lista.find((p) => p.rol !== rol)
+  const nombreSuyo = suyo?.nombre ?? 'tu pareja'
   const cartasCerradas = cartas.lista.filter((c) => !c.abiertaEn).length
   const proximo = ordenarEventos(eventos.lista).find((e) => e.fecha >= aTexto(new Date()))
   const cerrados = regalos.lista.filter((r) => !r.abierto).length
+  // Una partida abierta por juego (la más nueva)
+  const abiertas = JUEGOS.flatMap(({ juego, nombre }) => {
+    const p = partidas.lista.find((q) => q.juego === juego)
+    return p && !p.ganador ? [{ p, nombre }] : []
+  })
   const error = eventos.error || regalos.error || cartas.error || perfiles.error
+  const cargando = eventos.cargando || regalos.cargando || cartas.cargando || partidas.cargando
 
-  const textoRegalos =
-    cerrados === 0 ? 'Descubrí los niveles'
-    : rol === 'autor' ? `${cerrados} sin abrir`
-    : cerrados === 1 ? 'Tenés 1 regalo para abrir' : `Tenés ${cerrados} regalos para abrir`
-
-  const textoCartas =
-    rol === 'autor'
-      ? cartas.lista.length ? `${cartas.lista.length} escritas, ${cartasCerradas} sin abrir` : 'Escribí la primera'
-      : cartasCerradas ? (cartasCerradas === 1 ? '1 carta esperando' : `${cartasCerradas} cartas esperando`)
-      : cartas.lista.length ? 'Todas abiertas' : 'Todavía no hay cartas'
+  const textoRegalos = rol === 'autor' ? `${cerrados} sin abrir todavía` : cerrados === 1 ? 'Tenés 1 regalo para abrir' : `Tenés ${cerrados} regalos para abrir`
+  const mostrarCartas = rol === 'pareja' && cartasCerradas > 0
+  const nada = !cargando && !cerrados && !proximo && !mostrarCartas && !abiertas.length
 
   return (
-    // "isolate" para que el fondo de fotos quede detrás del contenido pero delante del color de la página
-    <div className="relative isolate">
-    <FondoFotos fotos={fotos.lista} />
     <Pantalla
       antetitulo={mio ? `${saludo()}, ${mio.nombre}` : saludo()}
       titulo={config.nombreApp}
@@ -64,43 +65,46 @@ export function Inicio() {
               </span>
             )}
           </Link>
-          {mio && (
-            <div className="flex -space-x-3">
-              {[mio, suyo].map((p) => p && <Avatar key={p.rol} nombre={p.nombre} foto={p.foto} tam={44} />)}
-            </div>
-          )}
+          <button type="button" onClick={() => setMenu(true)} className="flex -space-x-3 rounded-full" aria-label="Abrir el menú: perfil y ajustes">
+            {[mio, suyo].map((p) => p && <Avatar key={p.rol} nombre={p.nombre} foto={p.foto} tam={44} />)}
+            {!mio && <Avatar nombre="?" tam={44} />}
+          </button>
         </div>
       }
     >
+      <MenuLateral abierto={menu} cerrar={() => setMenu(false)} />
       {!supabase && <p className="text-xs text-suave">Modo de prueba: se guarda solo en este dispositivo.</p>}
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
       <Contador />
-      <PreguntaHoy nombreSuyo={suyo?.nombre ?? 'tu pareja'} hayPareja={!!suyo} />
-      <Link to="/regalos">
-        <Fila icono={<IconGift size={20} />} color="bg-rosa-claro text-rosa" titulo="Regalos" detalle={textoRegalos} />
-      </Link>
-      <Link to="/calendario">
-        <Fila
-          icono={<IconCalendar size={20} />}
-          color="bg-salvia-claro text-salvia"
-          titulo={proximo?.titulo ?? 'Sin planes todavía'}
-          detalle={proximo ? `${fechaLarga(proximo.fecha)}${proximo.hora ? `, ${proximo.hora}` : ''}` : 'Agregá el primero'}
-        />
-      </Link>
-      <Link to="/cartas">
-        <Fila icono={<IconMail size={20} />} color="bg-salvia-claro text-salvia" titulo="Abrime cuando…" detalle={cartas.cargando ? '' : textoCartas} />
-      </Link>
-      {!fotos.cargando && !fotos.lista.length && (
-        <Link to="/galeria" className={`${tarjeta} flex flex-col items-center gap-2 py-8 text-suave`}>
-          <IconPhotoPlus size={28} className="text-rosa" aria-hidden />
-          Suban su primera foto: van a aparecer de fondo acá
+      <PreguntaHoy nombreSuyo={nombreSuyo} hayPareja={!!suyo} />
+      {cerrados > 0 && (
+        <Link to="/regalos">
+          <Fila icono={<IconGift size={20} />} color="bg-rosa-claro text-rosa" titulo="Regalos" detalle={textoRegalos} />
         </Link>
       )}
-      <div className="mt-4 flex flex-col items-center gap-3 text-sm text-suave">
-        {rol === 'autor' && <Link to="/bienvenida" className="underline">Ver la bienvenida que le va a salir a ella</Link>}
-        {salir && <button onClick={salir} className="underline">Cerrar sesión</button>}
-      </div>
+      {proximo && (
+        <Link to={`/calendario/${proximo.id}`}>
+          <Fila icono={<IconCalendar size={20} />} color="bg-salvia-claro text-salvia" titulo={proximo.titulo}
+            detalle={`Próximo plan · ${fechaLarga(proximo.fecha)}${proximo.hora ? `, ${proximo.hora}` : ''}`} />
+        </Link>
+      )}
+      {mostrarCartas && (
+        <Link to="/cartas">
+          <Fila icono={<IconMail size={20} />} color="bg-rosa-claro text-rosa" titulo="Abrime cuando…"
+            detalle={cartasCerradas === 1 ? '1 carta esperando' : `${cartasCerradas} cartas esperando`} />
+        </Link>
+      )}
+      {abiertas.map(({ p, nombre }) => {
+        const toca = teToca(p, rol)
+        return (
+          <Link key={p.id} to={`/juegos/${p.juego}`}>
+            <Fila icono={<IconDeviceGamepad2 size={20} />} color="bg-salvia-claro text-salvia" titulo={nombre}
+              detalle={toca ? 'Partida abierta: te toca' : `Partida abierta: esperando a ${nombreSuyo}`}
+              extra={toca ? <span className="rounded-full bg-rosa px-2.5 py-1 text-xs text-white">Te toca</span> : undefined} />
+          </Link>
+        )
+      })}
+      {nada && <p className="mt-2 text-center text-sm text-suave">Todo al día por acá. 💕</p>}
     </Pantalla>
-    </div>
   )
 }

@@ -29,8 +29,8 @@ Para instalarla de verdad hay que publicarla (Vercel).
 1. En https://supabase.com creá un proyecto nuevo (región de Europa, por ejemplo París).
 2. **SQL Editor**: pegá y ejecutá (Run), de a uno y en este orden, los archivos de la
    carpeta `supabase/`: `esquema.sql`, `fotos.sql`, `cartas-y-records.sql`, `perfiles.sql`,
-   `registro.sql`, `planes-juegos-y-avisos.sql`, `juegos-y-pregunta-del-dia.sql` y
-   `podio-memory-y-tutifruti.sql`.
+   `registro.sql`, `planes-juegos-y-avisos.sql`, `juegos-y-pregunta-del-dia.sql`,
+   `podio-memory-y-tutifruti.sql` y `albumes-ajustes-y-audios.sql`.
 3. Opcional, pero recomendado: para que solo ella pueda crear la segunda cuenta, ejecutá
    esto con su mail entre las comillas:
 
@@ -83,7 +83,10 @@ El plan gratis pausa el proyecto después de una semana sin uso; se reactiva des
 - `src/juegos/`: todos los juegos (`Mesa.tsx` es lo común: a distancia, en un celu, contra la
   compu, rendirse y anular; `motor.ts` es la compu del ajedrez)
 - `src/lib/podio.ts` y `src/pages/Estadisticas.tsx`: el podio y las estadísticas
-- `src/components/FondoFotos.tsx`: el collage de fotos del fondo del inicio
+- `src/components/FondoFotos.tsx`: el fondo de fotos (collage o una foto), en todas las secciones menos adentro de los juegos y la galería
+- `src/lib/sonidos.ts`: todos los sonidos (se generan en el momento, no hay archivos)
+- `src/juegos/validar.ts`: la corrección automática del tutifruti (busca en Wikidata)
+- `src/pages/Ajustes.tsx`, `src/components/MenuLateral.tsx`, `src/pages/Perfil.tsx`: menú, ajustes y perfiles
 - `public/stockfish/`: el motor de ajedrez Stockfish (licencia GPL-3, ver `LICENCIA-GPL3.txt`)
 - `src/lib/preguntas.json`: las preguntas del día
 - `supabase/functions/enviar-aviso/`: la función que manda las notificaciones
@@ -92,9 +95,10 @@ El plan gratis pausa el proyecto después de una semana sin uso; se reactiva des
 
 ## Estado
 - Funciona: bienvenida interactiva con carnet, festejos navideños, contador de tiempo
-  juntos, pregunta del día, fondo de fotos en el inicio, galería, calendario con estrellas,
-  comentarios y fotos de cada plan, cartas "Abrime cuando…", regalos por niveles, ruleta y
-  buzón de avisos.
+  juntos con cartel editable, pregunta del día, fondo de fotos, galería con álbumes,
+  calendario con estrellas, comentarios y fotos de cada plan, cartas "Abrime cuando…" con
+  audios, regalos por niveles, ruleta, buzón de avisos, sonidos, menú lateral con perfil
+  editable y ajustes.
 - Juegos (con podio y estadísticas): tutifruti, memory (contra reloj a distancia o con
   marcadores en un celu), 4 en raya, hundir la flota y ajedrez (con reloj y contra la compu).
   Las partidas en un mismo celular también suman al podio; las anuladas y las de la compu no.

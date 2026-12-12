@@ -1,4 +1,4 @@
-import { IconCalendar, IconChevronLeft, IconChevronRight, IconTrash, IconX } from '@tabler/icons-react'
+import { IconCalendar, IconCheck, IconChevronLeft, IconChevronRight, IconFolderMinus, IconTrash, IconX } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -7,10 +7,15 @@ import { datos } from '../lib/datos'
 import type { Foto } from '../lib/tipos'
 
 // Grilla de miniaturas + visor a pantalla completa
-export function Fotos({ lista, hacer, etiqueta }: {
+export function Fotos({ lista, hacer, etiqueta, elegidas, elegir, quitar }: {
   lista: Foto[]
   hacer: (accion: () => Promise<unknown>) => Promise<boolean>
   etiqueta?: (f: Foto) => { texto: string; ruta: string } | undefined
+  // Modo selección (para armar álbumes): tocar una foto la marca en vez de abrirla
+  elegidas?: Set<string>
+  elegir?: (id: string) => void
+  // Dentro de un álbum: sacar la foto del álbum (sin borrarla)
+  quitar?: (f: Foto) => Promise<unknown>
 }) {
   const [abierta, setAbierta] = useState<string | null>(null)
   const indice = lista.findIndex((f) => f.id === abierta)
@@ -38,17 +43,34 @@ export function Fotos({ lista, hacer, etiqueta }: {
   return (
     <>
       <div className="grid grid-cols-3 gap-1">
-        {lista.map((f, i) => (
-          <button key={f.id} onClick={() => setAbierta(f.id)} aria-label={`Ver foto ${i + 1}`} className="aspect-square overflow-hidden rounded-lg bg-rosa-claro">
-            <img src={f.mini} alt="" loading="lazy" className="size-full object-cover" />
-          </button>
-        ))}
+        {lista.map((f, i) => {
+          const marcada = elegidas?.has(f.id)
+          return (
+            <button key={f.id} onClick={() => (elegir ? elegir(f.id) : setAbierta(f.id))} aria-pressed={elegir ? marcada : undefined}
+              aria-label={elegir ? `Foto ${i + 1}${marcada ? ', elegida' : ''}` : `Ver foto ${i + 1}`}
+              className={`relative aspect-square overflow-hidden rounded-lg bg-rosa-claro ${marcada ? 'ring-4 ring-rosa ring-inset' : ''}`}>
+              <img src={f.mini} alt="" loading="lazy" className={`size-full object-cover transition ${marcada ? 'scale-90 rounded-md' : ''}`} />
+              {elegir && (
+                <span className={`absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full border-2 border-white ${marcada ? 'bg-rosa text-white' : 'bg-black/20'}`}>
+                  {marcada && <IconCheck size={14} />}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </div>
       {foto &&
         createPortal(
           <div role="dialog" aria-label="Foto" className="fixed inset-0 z-40 flex flex-col bg-black pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
             <div className="flex justify-between p-3">
-              <button className={redondo} onClick={borrar} aria-label="Borrar foto"><IconTrash size={20} /></button>
+              <div className="flex gap-2">
+                <button className={redondo} onClick={borrar} aria-label="Borrar foto"><IconTrash size={20} /></button>
+                {quitar && (
+                  <button className={`${redondo} flex items-center gap-1.5 text-sm`} onClick={async () => { await quitar(foto); setAbierta(null) }}>
+                    <IconFolderMinus size={20} aria-hidden /> Sacar del álbum
+                  </button>
+                )}
+              </div>
               <button className={redondo} onClick={() => setAbierta(null)} aria-label="Cerrar"><IconX size={20} /></button>
             </div>
             <img src={foto.url} alt="" className="min-h-0 flex-1 object-contain" />
@@ -71,8 +93,10 @@ export function Fotos({ lista, hacer, etiqueta }: {
 
 // Reduce y sube varias fotos, contando cuántas van
 export async function subirFotos(archivos: File[], avance: (texto: string) => void, eventoId?: string) {
+  const ids: string[] = []
   for (const [i, archivo] of archivos.entries()) {
     avance(`Subiendo ${i + 1} de ${archivos.length}…`)
-    await datos.subirFoto(await reducir(archivo, 1600, 0.8), await reducir(archivo, 480, 0.7), eventoId)
+    ids.push(await datos.subirFoto(await reducir(archivo, 1600, 0.8), await reducir(archivo, 480, 0.7), eventoId))
   }
+  return ids
 }

@@ -70,7 +70,7 @@ export function Avisos() {
   )
 }
 
-function ActivarNotificaciones() {
+export function ActivarNotificaciones() {
   const [estado, setEstado] = useState<EstadoPush | null>(null)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)

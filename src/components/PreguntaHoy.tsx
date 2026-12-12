@@ -27,14 +27,8 @@ export function PreguntaHoy({ nombreSuyo, hayPareja }: { nombreSuyo: string; hay
   }, [preguntas.cargando])
 
   if (preguntas.cargando) return null
-  if (supabase && !hayPareja && !preguntas.lista.length)
-    return (
-      <div className={`${tarjeta} flex items-start gap-3 text-sm text-suave`}>
-        <IconMessageCircleHeart size={22} className="shrink-0 text-rosa" aria-hidden />
-        <p>Cuando estén las dos cuentas, cada día les va a llegar una pregunta para responder los dos. La respuesta del otro se ve recién cuando respondés la tuya.</p>
-      </div>
-    )
-
+  // Antes de que estén las dos cuentas no hay preguntas: no se muestra nada
+  if (supabase && !hayPareja && !preguntas.lista.length) return null
   return (
     <section className="flex flex-col gap-2" aria-label="Pregunta del día">
       {preguntas.error && <p role="alert" className="text-sm text-rosa">{preguntas.error}</p>}

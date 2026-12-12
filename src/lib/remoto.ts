@@ -1,7 +1,7 @@
 // Datos compartidos en Supabase. Quién puede ver qué lo deciden las reglas de supabase/esquema.sql
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Datos } from './datos'
-import type { Aviso, Ganada, Partida, Perfil, PreguntaDia, Regalo, Tabla, Valoracion } from './tipos'
+import type { Ajuste, Album, Aviso, Ganada, Partida, Perfil, PreguntaDia, Regalo, Tabla, Valoracion } from './tipos'
 
 const FALTA = 'A la base de datos le falta un paso: ejecutá en Supabase el archivo nuevo de la carpeta supabase (lo explica el README).'
 const FALLO = 'No se pudo conectar. Revisá tu conexión y probá de nuevo.'
@@ -11,7 +11,7 @@ async function pedir<T>(consulta: PromiseLike<{ data: T; error: unknown }>): Pro
   if (error) {
     console.error(error)
     // Tabla o función que no existe: falta ejecutar algún archivo SQL
-    if (['PGRST205', 'PGRST202', '42P01', '42883'].includes((error as { code?: string }).code ?? '')) throw new Error(FALTA)
+    if (['PGRST205', 'PGRST202', '42P01', '42883', '42703', 'PGRST204'].includes((error as { code?: string }).code ?? '')) throw new Error(FALTA)
     throw new Error(FALLO)
   }
   return data
@@ -25,7 +25,7 @@ type Fila = Omit<Regalo, 'abierto' | 'contenido' | 'codigo' | 'fecha'> & {
 }
 
 // Las listas que no son una tabla escuchan los cambios de otras
-const tablasReales: Partial<Record<Tabla, string[]>> = { preguntas: ['preguntas_del_dia'], podio: ['partidas', 'resultados'] }
+const tablasReales: Partial<Record<Tabla, string[]>> = { preguntas: ['preguntas_del_dia'], podio: ['partidas', 'resultados'], albumes: ['albumes', 'album_fotos'] }
 
 const DURACION = 60 * 60 * 24 // segundos que vale cada enlace de foto
 const JPEG = { contentType: 'image/jpeg', cacheControl: '31536000' }
@@ -34,10 +34,10 @@ export function datosRemotos(db: SupabaseClient): Datos {
   // Se reutilizan los enlaces para no volver a descargar las fotos cada vez
   const enlaces = new Map<string, { url: string; caduca: number }>()
 
-  async function firmar(rutas: string[]) {
+  async function firmar(rutas: string[], carpeta = 'fotos') {
     const faltan = rutas.filter((r) => (enlaces.get(r)?.caduca ?? 0) < Date.now())
     if (!faltan.length) return
-    const firmados = await pedir(db.storage.from('fotos').createSignedUrls(faltan, DURACION))
+    const firmados = await pedir(db.storage.from(carpeta).createSignedUrls(faltan, DURACION))
     for (const f of firmados ?? []) {
       if (f.path && f.signedUrl) enlaces.set(f.path, { url: f.signedUrl, caduca: Date.now() + (DURACION - 3600) * 1000 })
     }
@@ -79,6 +79,31 @@ export function datosRemotos(db: SupabaseClient): Datos {
     flotaLista: async (id, barcos) => void (await pedir(db.rpc('flota_lista', { p_id: id, p_barcos: barcos }))),
     ponerEnPartida: async (id, clave, valor) => void (await pedir(db.rpc('partida_poner', { p_id: id, p_clave: clave, p_valor: valor }))),
     guardarResultado: async (juego, ganador) => void (await pedir(db.from('resultados').insert({ juego, ganador }))),
+    albumes: async () => {
+      const [albumes, fotos] = await Promise.all([
+        pedir(db.from('albumes').select('id, nombre, creado_en').order('creado_en')),
+        pedir(db.from('album_fotos').select('album_id, foto_id, agregada_en').order('agregada_en', { ascending: false }).limit(10000)),
+      ])
+      const de = ((fotos ?? []) as { album_id: string; foto_id: string }[])
+      return ((albumes ?? []) as { id: string; nombre: string; creado_en: string }[]).map((a): Album => ({
+        id: a.id, nombre: a.nombre, creado: a.creado_en, fotos: de.filter((f) => f.album_id === a.id).map((f) => f.foto_id),
+      }))
+    },
+    crearAlbum: async (nombre) => ((await pedir(db.from('albumes').insert({ nombre: nombre.trim() }).select('id').single())) as { id: string }).id,
+    renombrarAlbum: async (id, nombre) => void (await pedir(db.from('albumes').update({ nombre: nombre.trim() }).eq('id', id))),
+    borrarAlbum: async (id) => void (await pedir(db.from('albumes').delete().eq('id', id))),
+    agregarAlAlbum: async (id, fotos) => {
+      if (fotos.length) await pedir(db.from('album_fotos').upsert(fotos.map((f) => ({ album_id: id, foto_id: f })), { ignoreDuplicates: true }))
+    },
+    quitarDelAlbum: async (id, foto) => void (await pedir(db.from('album_fotos').delete().eq('album_id', id).eq('foto_id', foto))),
+
+    configuracion: async () => ((await pedir(db.from('configuracion').select('clave, valor'))) ?? []) as Ajuste[],
+    guardarConfiguracion: async (clave, valor) => void (await pedir(db.from('configuracion').upsert({ clave, valor }))),
+    cambiarClave: async (nueva) => {
+      const { error } = await db.auth.updateUser({ password: nueva })
+      if (error) throw new Error(/weak|short|least/i.test(error.message) ? 'La contraseña tiene que tener al menos 6 caracteres.' : /same/i.test(error.message) ? 'Es igual a la que ya tenías.' : 'No se pudo cambiar la contraseña.')
+    },
+
     podio: async () => {
       type Fila = { juego: Ganada['juego']; ganador: Ganada['ganador']; creado_en: string }
       const [distancia, juntos] = await Promise.all([
@@ -149,12 +174,30 @@ export function datosRemotos(db: SupabaseClient): Datos {
     },
 
     cartas: async () => {
-      const filas = ((await pedir(db.from('cartas').select('id, cuando, contenido, abierta_en').order('creado_en'))) ??
-        []) as { id: string; cuando: string; contenido: string; abierta_en: string | null }[]
-      return filas.map(({ abierta_en, ...c }) => ({ ...c, abiertaEn: abierta_en ?? undefined }))
+      const filas = ((await pedir(db.from('cartas').select('id, cuando, contenido, abierta_en, audio').order('creado_en'))) ??
+        []) as { id: string; cuando: string; contenido: string; abierta_en: string | null; audio: string | null }[]
+      await firmar(filas.flatMap((f) => (f.audio ? [f.audio] : [])), 'audios')
+      return filas.map(({ abierta_en, audio, ...c }) => ({ ...c, abiertaEn: abierta_en ?? undefined, audio: audio ? enlaces.get(audio)?.url : undefined }))
     },
-    crearCarta: async (c) => void (await pedir(db.from('cartas').insert(c))),
-    borrarCarta: async (id) => void (await pedir(db.from('cartas').delete().eq('id', id))),
+    crearCarta: async (c, audio) => {
+      let ruta: string | undefined
+      if (audio) {
+        const tipo = audio.type.split(';')[0] || 'audio/mp4'
+        ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${tipo.includes('webm') ? 'webm' : tipo.includes('ogg') ? 'ogg' : 'm4a'}`
+        await pedir(db.storage.from('audios').upload(ruta, audio, { contentType: tipo, cacheControl: '31536000' }))
+      }
+      try {
+        await pedir(db.from('cartas').insert({ ...c, audio: ruta ?? null }))
+      } catch (error) {
+        if (ruta) await db.storage.from('audios').remove([ruta])
+        throw error
+      }
+    },
+    borrarCarta: async (id) => {
+      const fila = (await pedir(db.from('cartas').select('audio').eq('id', id).maybeSingle())) as { audio: string | null } | null
+      await pedir(db.from('cartas').delete().eq('id', id))
+      if (fila?.audio) await db.storage.from('audios').remove([fila.audio])
+    },
     abrirCarta: async (id) => void (await pedir(db.rpc('abrir_carta', { p_id: id }))),
 
     records: async () => (await pedir(db.from('records').select('juego, rol, valor').order('valor').limit(500))) ?? [],
@@ -177,7 +220,8 @@ export function datosRemotos(db: SupabaseClient): Datos {
       try {
         await pedir(carpeta.upload(ruta, grande, JPEG))
         await pedir(carpeta.upload(rutaMini, mini, JPEG))
-        await pedir(db.from('fotos').insert({ ruta, mini: rutaMini, evento_id: eventoId ?? null }))
+        const fila = (await pedir(db.from('fotos').insert({ ruta, mini: rutaMini, evento_id: eventoId ?? null }).select('id').single())) as { id: string }
+        return fila.id
       } catch (error) {
         await carpeta.remove([ruta, rutaMini]) // no dejar archivos sueltos
         throw error

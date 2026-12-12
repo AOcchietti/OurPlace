@@ -1,5 +1,6 @@
 import { IconArrowsShuffle, IconTrash } from '@tabler/icons-react'
-import { useState } from 'react'
+import { sonar } from '../lib/sonidos'
+import { useEffect, useState } from 'react'
 import { boton, botonSuave } from '../lib/estilos'
 import type { Rol } from '../lib/tipos'
 import { casillas, entra, flotaAlAzar, hundido, lado, partidaNueva, TAMANOS, disparar, tiroCompu, unirFlota, type EstadoFlota, type Tiro } from './flotaReglas'
@@ -11,7 +12,7 @@ type Celda = { clase: string; marca?: string; alTocar?: () => void; etiqueta: st
 
 function Grilla({ n, chica, celda }: { n: number; chica?: boolean; celda: (i: number) => Celda }) {
   return (
-    <div
+    <div data-sin-toque
       className={`grid gap-px rounded-xl bg-salvia-claro p-1 ${chica ? 'mx-auto w-48' : ''}`}
       style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
     >
@@ -149,6 +150,13 @@ function Tablero({ estado, yo, ganador, puedoJugar, nombre, jugar, listo }: Prop
   const rival = otro(yo)
   const mia = estado.flotas[yo]
   const suya = estado.flotas[rival]
+  // Suena cada tiro nuevo (el propio y el del otro)
+  const ult = estado.ultimo
+  const claveTiro = ult ? `${ult.quien}-${ult.celda}-${estado.tiros[ult.quien].length}` : ''
+  useEffect(() => {
+    if (ult) sonar(ult.resultado)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claveTiro])
 
   if (!mia && n !== 10) return <p className="rounded-2xl bg-white p-4 text-sm text-suave">Esta partida quedó de una versión anterior. Abandonala y empiecen una nueva.</p>
   if (!mia) return <Colocar alListo={listo} />

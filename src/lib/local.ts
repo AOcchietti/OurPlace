@@ -3,8 +3,9 @@ import { unirFlota, type EstadoFlota } from '../juegos/flotaReglas'
 import { aTexto } from './fechas'
 import { PREGUNTAS } from './preguntas'
 import type { Datos } from './datos'
+import { borrarAudio, enlaceAudio, guardarAudio } from './audiosLocales'
 import { borrarFoto, listarFotos, subirFoto } from './fotosLocales'
-import type { Aviso, Carta, Evento, Ganada, Marca, Partida, Perfil, Plan, PreguntaDia, Regalo, Rol, Tabla, Valoracion } from './tipos'
+import type { Ajuste, Album, Aviso, Carta, Evento, Ganada, Marca, Partida, Perfil, Plan, PreguntaDia, Regalo, Rol, Tabla, Valoracion } from './tipos'
 
 function leer<T>(tabla: Tabla, inicial: T[] = []): T[] {
   try {
@@ -98,9 +99,17 @@ export const datosLocales: Datos = {
     return true
   },
 
-  cartas: async () => leer<Carta>('cartas'),
-  crearCarta: async (c) => guardar('cartas', [...leer<Carta>('cartas'), { ...c, id: id() }]),
-  borrarCarta: async (x) => guardar('cartas', leer<Carta>('cartas').filter((c) => c.id !== x)),
+  // El audio se guarda aparte; en la carta queda su número
+  cartas: async () => Promise.all(leer<Carta>('cartas').map(async (c) => ({ ...c, audio: c.audio ? await enlaceAudio(c.audio) : undefined }))),
+  crearCarta: async (c, audio) => {
+    const clave = audio ? await guardarAudio(audio) : undefined
+    guardar('cartas', [...leer<Carta>('cartas'), { ...c, id: id(), audio: clave }])
+  },
+  borrarCarta: async (x) => {
+    const carta = leer<Carta>('cartas').find((c) => c.id === x)
+    if (carta?.audio) await borrarAudio(carta.audio)
+    guardar('cartas', leer<Carta>('cartas').filter((c) => c.id !== x))
+  },
   abrirCarta: async (x) =>
     guardar('cartas', leer<Carta>('cartas').map((c) => (c.id === x && !c.abiertaEn ? { ...c, abiertaEn: new Date().toISOString() } : c))),
 
@@ -157,6 +166,25 @@ export const datosLocales: Datos = {
       .filter((p) => p.ganador && p.ganador !== 'anulada')
       .map((p): Ganada => ({ juego: p.juego, ganador: p.ganador as Ganada['ganador'], fecha: p.creada, juntos: false }))
     return [...distancia, ...leer<Ganada>('podio')].sort((a, b) => b.fecha.localeCompare(a.fecha))
+  },
+
+  albumes: async () => leer<Album>('albumes').filter((a) => a.id),
+  crearAlbum: async (nombre) => {
+    const nuevo: Album = { id: id(), nombre: nombre.trim(), fotos: [], creado: new Date().toISOString() }
+    guardar('albumes', [...leer<Album>('albumes'), nuevo])
+    return nuevo.id
+  },
+  renombrarAlbum: async (x, nombre) => guardar('albumes', leer<Album>('albumes').map((a) => (a.id === x ? { ...a, nombre: nombre.trim() } : a))),
+  borrarAlbum: async (x) => guardar('albumes', leer<Album>('albumes').filter((a) => a.id !== x)),
+  agregarAlAlbum: async (x, fotos) =>
+    guardar('albumes', leer<Album>('albumes').map((a) => (a.id === x ? { ...a, fotos: [...fotos.filter((f) => !a.fotos.includes(f)), ...a.fotos] } : a))),
+  quitarDelAlbum: async (x, foto) => guardar('albumes', leer<Album>('albumes').map((a) => (a.id === x ? { ...a, fotos: a.fotos.filter((f) => f !== foto) } : a))),
+
+  configuracion: async () => leer<Ajuste>('configuracion'),
+  guardarConfiguracion: async (clave, valor) =>
+    guardar('configuracion', [...leer<Ajuste>('configuracion').filter((a) => a.clave !== clave), { clave, valor }]),
+  cambiarClave: async () => {
+    throw new Error('En el modo de prueba no hay contraseña.')
   },
 
   preguntas: async () => preguntasDePrueba(),

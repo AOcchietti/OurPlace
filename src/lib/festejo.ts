@@ -7,7 +7,12 @@ export type TipoFestejo = 'corazones' | 'globos' | 'confeti' | 'nieve' | 'navida
 type Oyente = (tipo: TipoFestejo) => void
 const oyentes = new Set<Oyente>()
 
-export const festejar = (tipo: TipoFestejo) => oyentes.forEach((f) => f(tipo))
+import { sonar } from './sonidos'
+
+export const festejar = (tipo: TipoFestejo) => {
+  sonar('festejo')
+  oyentes.forEach((f) => f(tipo))
+}
 
 export function escucharFestejos(f: Oyente) {
   oyentes.add(f)

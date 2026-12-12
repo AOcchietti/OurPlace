@@ -14,12 +14,18 @@ import { Evento } from './pages/Evento'
 import { Galeria } from './pages/Galeria'
 import { Inicio } from './pages/Inicio'
 import { Juegos } from './pages/Juegos'
+import { prepararSonidos } from './lib/sonidos'
+import { Ajustes } from './pages/Ajustes'
 import { Estadisticas } from './pages/Estadisticas'
+import { Perfil } from './pages/Perfil'
+import { FondoApp } from './components/FondoFotos'
 import { Planes } from './pages/Planes'
 import { Preguntas } from './pages/Preguntas'
 import { Regalos } from './pages/Regalos'
 
 const PaginaJuego = lazy(() => import('./juegos/paginas'))
+
+prepararSonidos()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -27,6 +33,9 @@ createRoot(document.getElementById('root')!).render(
     <Acceso>
       <Bienvenida>
         <HashRouter>
+          {/* "isolate": el fondo de fotos queda detrás del contenido pero delante del color de la página */}
+          <div className="relative isolate">
+          <FondoApp />
           <Routes>
             <Route path="/" element={<Inicio />} />
             <Route path="/regalos" element={<Regalos />} />
@@ -44,11 +53,14 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/cartas" element={<Cartas />} />
             <Route path="/avisos" element={<Avisos />} />
             <Route path="/preguntas" element={<Preguntas />} />
+            <Route path="/perfil/:quien" element={<Perfil />} />
+            <Route path="/ajustes" element={<Ajustes />} />
             <Route path="/bienvenida" element={<VistaPrevia />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <Barra />
           <AvisoEmergente />
+          </div>
         </HashRouter>
       </Bienvenida>
     </Acceso>

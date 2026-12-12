@@ -41,6 +41,7 @@ export async function subirFoto(grande: Blob, mini: Blob, eventoId?: string) {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
   await usar('readwrite', (s) => s.put({ id, grande, mini, creada: Date.now(), eventoId }))
   cambio()
+  return id
 }
 
 export async function borrarFoto(id: string) {

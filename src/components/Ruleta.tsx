@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { sonar } from '../lib/sonidos'
 import { boton } from '../lib/estilos'
 import type { Plan } from '../lib/tipos'
 
@@ -25,9 +26,11 @@ export function Ruleta({ planes }: { planes: Plan[] }) {
     setGiro((g) => g + 1800 + ((((destino - g) % 360) + 360) % 360))
     setResultado('')
     setGirando(true)
+    if (!sinAnimacion) for (let t = 0, paso = 40; t < 2800; paso *= 1.12, t += paso) window.setTimeout(() => sonar('ruleta'), t)
     reloj.current = window.setTimeout(() => {
       setResultado(planes[elegido].texto)
       setGirando(false)
+      sonar('exito')
     }, sinAnimacion ? 0 : 3000)
   }
 

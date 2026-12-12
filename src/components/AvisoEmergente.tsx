@@ -1,5 +1,6 @@
 import { IconBell, IconX } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
+import { sonar } from '../lib/sonidos'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { datos, useLista } from '../lib/datos'
 import { ponerNumerito } from '../lib/push'
@@ -24,7 +25,10 @@ export function AvisoEmergente() {
     }
     const nuevo = lista.find((a) => !a.leido && !vistos.current!.has(a.id))
     lista.forEach((a) => vistos.current!.add(a.id))
-    if (nuevo && pathname !== '/avisos') setAviso(nuevo)
+    if (nuevo && pathname !== '/avisos') {
+      setAviso(nuevo)
+      sonar('notificacion')
+    }
   }, [lista, cargando, pathname])
 
   useEffect(() => {

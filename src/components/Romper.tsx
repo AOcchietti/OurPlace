@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { festejar } from '../lib/festejo'
+import { sonar } from '../lib/sonidos'
 
 const GOLPES = 5
 const pistas = ['Tocá el regalo', 'Más fuerte', 'Dale, un poco más', 'Casi…', '¡Una más!', '¡Sorpresa!']
@@ -20,6 +21,7 @@ export function Romper({ alRomper }: { alRomper: () => void }) {
     const n = golpes + 1
     setGolpes(n)
     navigator.vibrate?.(n === GOLPES ? [30, 40, 80] : 15)
+    sonar(n === GOLPES ? 'romper' : 'ficha')
     if (n === GOLPES) {
       festejar('confeti')
       setTimeout(() => festejar('corazones'), 400)

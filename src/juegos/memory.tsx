@@ -4,6 +4,7 @@ import {
 } from '@tabler/icons-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLista } from '../lib/datos'
+import { sonar } from '../lib/sonidos'
 import { boton } from '../lib/estilos'
 import type { Foto, Resultado, Rol } from '../lib/tipos'
 import { otro, type DefJuego, type PropsPreparar, type PropsTablero } from './tipos'
@@ -82,7 +83,7 @@ function Cartas({ caras, columnas, abiertas, encontradas, dueño, tocar }: {
   tocar: (i: number) => void
 }) {
   return (
-    <div className={`grid ${columnas} ${caras.length > 20 ? 'gap-1.5' : 'gap-2'}`}>
+    <div data-sin-toque className={`grid ${columnas} ${caras.length > 20 ? 'gap-1.5' : 'gap-2'}`}>
       {caras.map((cara, i) => {
         const visible = abiertas.includes(i) || encontradas.has(cara.clave)
         const de = dueño?.(cara.clave)
@@ -115,10 +116,12 @@ function useVueltas(caras: Cara[] | null, encontradas: Set<string>, bloqueado: b
     if (!caras || bloqueado || abiertas.length === 2 || abiertas.includes(i) || encontradas.has(caras[i].clave)) return
     const nuevas = [...abiertas, i]
     setAbiertas(nuevas)
+    sonar('voltear')
     if (nuevas.length < 2) return
     const [a, b] = nuevas.map((x) => caras[x])
     if (a.clave === b.clave) {
       setAbiertas([])
+      sonar('par')
       alJugar(a.clave)
     } else {
       alJugar(null)
@@ -238,6 +241,7 @@ function Juntos({ estado, turno, ganador, nombre, jugar, caras }: PropsTablero<E
 
   function anotar(quien: Rol) {
     if (!pendiente) return
+    sonar('enviar')
     const nuevos = [...pares, { clave: pendiente, quien }]
     setPendiente(null)
     let fin: Resultado | undefined
