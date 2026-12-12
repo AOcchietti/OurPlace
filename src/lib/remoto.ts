@@ -1,7 +1,7 @@
 // Datos compartidos en Supabase. Quién puede ver qué lo deciden las reglas de supabase/esquema.sql
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Datos } from './datos'
-import type { Ajuste, Album, Aviso, Ganada, Partida, Perfil, PreguntaDia, Regalo, Tabla, Valoracion } from './tipos'
+import type { Ajuste, Album, Aviso, Ganada, Lectura, Mensaje, Partida, Perfil, PreguntaDia, Regalo, Rol, Tabla, Valoracion } from './tipos'
 
 const FALTA = 'A la base de datos le falta un paso: ejecutá en Supabase el archivo nuevo de la carpeta supabase (lo explica el README).'
 const FALLO = 'No se pudo conectar. Revisá tu conexión y probá de nuevo.'
@@ -25,8 +25,9 @@ type Fila = Omit<Regalo, 'abierto' | 'contenido' | 'codigo' | 'fecha'> & {
 }
 
 // Las listas que no son una tabla escuchan los cambios de otras
-const tablasReales: Partial<Record<Tabla, string[]>> = { preguntas: ['preguntas_del_dia'], podio: ['partidas', 'resultados'], albumes: ['albumes', 'album_fotos'] }
+const tablasReales: Partial<Record<Tabla, string[]>> = { preguntas: ['preguntas_del_dia'], podio: ['partidas', 'resultados'], albumes: ['albumes', 'album_fotos'], lecturas: ['chat_lecturas'] }
 
+const POR_TANDA = 100 // mensajes del chat que se traen de a una vez
 const DURACION = 60 * 60 * 24 // segundos que vale cada enlace de foto
 const JPEG = { contentType: 'image/jpeg', cacheControl: '31536000' }
 
@@ -126,6 +127,22 @@ export function datosRemotos(db: SupabaseClient): Datos {
       }))
     },
     responder: async (fecha, texto) => void (await pedir(db.rpc('responder_pregunta', { p_fecha: fecha, p_texto: texto }))),
+
+    mensajes: async (antesDe) => {
+      let q = db.from('mensajes').select('id, de, texto, creado_en').order('creado_en', { ascending: false }).limit(POR_TANDA)
+      if (antesDe) q = q.lt('creado_en', antesDe)
+      const filas = ((await pedir(q)) ?? []) as { id: string; de: Rol; texto: string; creado_en: string }[]
+      return filas.reverse().map((m): Mensaje => ({ id: m.id, de: m.de, texto: m.texto, creado: m.creado_en }))
+    },
+    mandarMensaje: async (texto) => void (await pedir(db.from('mensajes').insert({ texto: texto.trim() }))),
+    borrarMensaje: async (x) => void (await pedir(db.from('mensajes').delete().eq('id', x))),
+    lecturas: async () => {
+      const filas = ((await pedir(db.from('chat_lecturas').select('rol, leido_hasta, mirando_hasta'))) ?? []) as {
+        rol: Rol; leido_hasta: string; mirando_hasta: string | null
+      }[]
+      return filas.map((l): Lectura => ({ rol: l.rol, leidoHasta: l.leido_hasta, mirandoHasta: l.mirando_hasta ?? undefined }))
+    },
+    mirarChat: async (activo) => void (await pedir(db.rpc('chat_mirando', { p_activo: activo }))),
 
     avisos: async () => {
       const filas = ((await pedir(db.from('avisos').select('id, tipo, titulo, cuerpo, ruta, leido_en, creado_en').order('creado_en', { ascending: false }).limit(60))) ?? []) as {

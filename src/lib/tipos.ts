@@ -15,7 +15,7 @@ export type Regalo = {
 }
 export type RegaloNuevo = Pick<Regalo, 'nivel' | 'titulo' | 'metodo' | 'fecha' | 'codigo'> & { contenido: string }
 export type Rol = 'autor' | 'pareja'
-export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos' | 'cartas' | 'records' | 'perfiles' | 'valoraciones' | 'partidas' | 'avisos' | 'preguntas' | 'podio' | 'albumes' | 'configuracion'
+export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos' | 'cartas' | 'records' | 'perfiles' | 'valoraciones' | 'partidas' | 'avisos' | 'preguntas' | 'podio' | 'albumes' | 'configuracion' | 'mensajes' | 'lecturas'
 export type Valoracion = { eventoId: string; rol: Rol; estrellas: number; comentario: string }
 export type JuegoTurnos = 'ajedrez' | 'cuatro' | 'flota' | 'memory' | 'tutifruti'
 // "anulada": se dejó sin terminar a propósito y no cuenta para el podio
@@ -32,6 +32,10 @@ export type Partida = {
   creada: string
 }
 export type Aviso = { id: string; tipo: string; titulo: string; cuerpo: string; ruta: string; leido: boolean; creado: string }
+// Chat
+export type Mensaje = { id: string; de: Rol; texto: string; creado: string }
+// Hasta cuándo leyó cada uno y si tiene el chat abierto ahora
+export type Lectura = { rol: Rol; leidoHasta: string; mirandoHasta?: string }
 export type Suscripcion = { endpoint: string; p256dh: string; auth: string }
 export type Perfil = { rol: Rol; nombre: string; titulo?: string; siente?: string; busca: string[]; foto?: string; desde: string }
 export type PerfilNuevo = Omit<Perfil, 'foto' | 'desde'>

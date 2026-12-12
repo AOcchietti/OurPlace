@@ -1,7 +1,8 @@
-import { IconBell, IconChevronRight, IconLogout, IconMail, IconMessageCircleHeart, IconSettings, IconTrophy, IconUser, IconUserHeart, IconX } from '@tabler/icons-react'
+import { IconChevronRight, IconLogout, IconMail, IconMessageCircle, IconMessageCircleHeart, IconSettings, IconTrophy, IconUser, IconUserHeart, IconX } from '@tabler/icons-react'
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
+import { useChatSinLeer } from '../lib/chat'
 import { useLista } from '../lib/datos'
 import { useSesion } from '../lib/sesion'
 import { Avatar } from './Avatar'
@@ -12,6 +13,7 @@ export function MenuLateral({ abierto, cerrar }: { abierto: boolean; cerrar: () 
   const perfiles = useLista('perfiles')
   const mio = perfiles.lista.find((p) => p.rol === rol)
   const suyo = perfiles.lista.find((p) => p.rol !== rol)
+  const chat = useChatSinLeer()
 
   useEffect(() => {
     if (!abierto) return
@@ -20,10 +22,15 @@ export function MenuLateral({ abierto, cerrar }: { abierto: boolean; cerrar: () 
     return () => removeEventListener('keydown', tecla)
   }, [abierto, cerrar])
 
-  const item = (a: string, icono: ReactNode, texto: string) => (
+  const item = (a: string, icono: ReactNode, texto: string, numerito = 0) => (
     <Link to={a} onClick={cerrar} className="flex items-center gap-3 rounded-xl px-3 py-3 active:bg-rosa-claro/60">
       <span className="text-rosa">{icono}</span>
       <span className="flex-1">{texto}</span>
+      {numerito > 0 && (
+        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-rosa px-1.5 text-xs text-white" aria-label={`${numerito} sin leer`}>
+          {numerito > 9 ? '9+' : numerito}
+        </span>
+      )}
       <IconChevronRight size={16} className="text-suave" aria-hidden />
     </Link>
   )
@@ -44,10 +51,10 @@ export function MenuLateral({ abierto, cerrar }: { abierto: boolean; cerrar: () 
         {item('/perfil/yo', <IconUser size={20} />, 'Ver y editar mi perfil')}
         {suyo && item('/perfil/pareja', <IconUserHeart size={20} />, `El perfil de ${suyo.nombre}`)}
         <hr className="my-1 border-borde" />
-        {item('/cartas', <IconMail size={20} />, 'Cartas «Abrime cuando…»')}
+        {item('/chat', <IconMessageCircle size={20} />, suyo ? `Chat con ${suyo.nombre}` : 'Chat', chat.cantidad)}
+        {item('/cartas', <IconMail size={20} />, 'Cartas')}
         {item('/preguntas', <IconMessageCircleHeart size={20} />, 'Preguntas del día')}
         {item('/juegos/podio', <IconTrophy size={20} />, 'El podio')}
-        {item('/avisos', <IconBell size={20} />, 'Avisos')}
         <hr className="my-1 border-borde" />
         {item('/ajustes', <IconSettings size={20} />, 'Ajustes')}
         {salir && (

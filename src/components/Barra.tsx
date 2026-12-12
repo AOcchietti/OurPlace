@@ -1,5 +1,5 @@
 import { IconCalendar, IconDeviceGamepad2, IconGift, IconHome, IconPhoto } from '@tabler/icons-react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 
 const izquierda = [
   { ruta: '/regalos', nombre: 'Regalos', Icono: IconGift },
@@ -24,6 +24,8 @@ function Seccion({ ruta, nombre, Icono }: (typeof izquierda)[number]) {
 
 // Inicio va en el medio, más grande y sobresaliendo de la barra
 export function Barra() {
+  const { pathname } = useLocation()
+  if (pathname === '/chat') return null // el chat ocupa toda la pantalla
   return (
     <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-borde bg-fondo pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto flex max-w-md items-end">

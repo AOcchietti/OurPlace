@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { datosLocales } from './local'
 import { datosRemotos } from './remoto'
 import { supabase } from './supabase'
-import type { Ajuste, Album, Aviso, Carta, Evento, Foto, Ganada, Juego, JuegoTurnos, Marca, Partida, Perfil, PerfilNuevo, Plan, PreguntaDia, Regalo, RegaloNuevo, Resultado, Rol, Suscripcion, Tabla, Valoracion } from './tipos'
+import type { Ajuste, Album, Aviso, Lectura, Mensaje, Carta, Evento, Foto, Ganada, Juego, JuegoTurnos, Marca, Partida, Perfil, PerfilNuevo, Plan, PreguntaDia, Regalo, RegaloNuevo, Resultado, Rol, Suscripcion, Tabla, Valoracion } from './tipos'
 
 export type Datos = {
   eventos(): Promise<Evento[]>
@@ -54,6 +54,14 @@ export type Datos = {
   configuracion(): Promise<Ajuste[]>
   guardarConfiguracion(clave: string, valor: unknown): Promise<void>
   cambiarClave(nueva: string): Promise<void> // contraseña de la cuenta
+  // Chat: los últimos mensajes (del más viejo al más nuevo); "antesDe" trae los anteriores
+  mensajes(antesDe?: string): Promise<Mensaje[]>
+  mandarMensaje(texto: string, rol: Rol): Promise<void>
+  borrarMensaje(id: string): Promise<void>
+  lecturas(): Promise<Lectura[]>
+  // Estás mirando el chat (true) o saliste (false). Marca todo como leído.
+  mirarChat(activo: boolean, rol: Rol): Promise<void>
+
   preguntas(): Promise<PreguntaDia[]>
   responder(fecha: string, texto: string, rol: Rol): Promise<void>
   avisos(): Promise<Aviso[]>

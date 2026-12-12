@@ -12,6 +12,7 @@ self.addEventListener('push', (evento) => {
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       tag: datos.id,
+      renotify: !!datos.id, // si se actualiza (por ejemplo, otro mensaje del chat), que vuelva a sonar
       data: { ruta: datos.ruta || '/' },
     }),
   )

@@ -1,4 +1,4 @@
-import { IconBell, IconX } from '@tabler/icons-react'
+import { IconBell, IconMessageCircle, IconX } from '@tabler/icons-react'
 import { useEffect, useRef, useState } from 'react'
 import { sonar } from '../lib/sonidos'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -25,9 +25,11 @@ export function AvisoEmergente() {
     }
     const nuevo = lista.find((a) => !a.leido && !vistos.current!.has(a.id))
     lista.forEach((a) => vistos.current!.add(a.id))
-    if (nuevo && pathname !== '/avisos') {
+    if (!nuevo) return
+    const esChat = nuevo.tipo === 'mensaje'
+    if (esChat ? pathname !== '/chat' : pathname !== '/avisos') {
       setAviso(nuevo)
-      sonar('notificacion')
+      sonar(esChat ? 'mensaje' : 'notificacion')
     }
   }, [lista, cargando, pathname])
 
@@ -48,7 +50,7 @@ export function AvisoEmergente() {
           navigate(aviso.ruta)
         }}
       >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-rosa-claro text-rosa"><IconBell size={18} aria-hidden /></span>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-rosa-claro text-rosa">{aviso.tipo === 'mensaje' ? <IconMessageCircle size={18} aria-hidden /> : <IconBell size={18} aria-hidden />}</span>
         <span className="min-w-0">
           <span className="block font-medium break-words">{aviso.titulo}</span>
           <span className="block text-sm break-words text-suave">{aviso.cuerpo}</span>

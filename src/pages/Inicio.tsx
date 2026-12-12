@@ -1,4 +1,4 @@
-import { IconBell, IconCalendar, IconDeviceGamepad2, IconGift, IconMail } from '@tabler/icons-react'
+import { IconBell, IconCalendar, IconDeviceGamepad2, IconGift, IconMail, IconMessageCircle } from '@tabler/icons-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
@@ -9,6 +9,7 @@ import { Pantalla } from '../components/Pantalla'
 import { PreguntaHoy } from '../components/PreguntaHoy'
 import { config } from '../config'
 import { teToca } from '../juegos/pendiente'
+import { useChatSinLeer } from '../lib/chat'
 import { ordenarEventos, useLista } from '../lib/datos'
 import { aTexto, fechaLarga } from '../lib/fechas'
 import { JUEGOS } from '../lib/podio'
@@ -22,7 +23,8 @@ function saludo() {
   return 'Buenas noches'
 }
 
-// El inicio muestra solo lo que está pasando: regalos por abrir, el próximo plan, cartas esperando, partidas abiertas
+// El inicio muestra solo lo que está pasando: mensajes sin leer, la pregunta sin responder, regalos por abrir,
+// el próximo plan, cartas esperando y partidas abiertas. El resto está en el menú.
 export function Inicio() {
   const { rol } = useSesion()
   const eventos = useLista('eventos')
@@ -31,8 +33,10 @@ export function Inicio() {
   const perfiles = useLista('perfiles')
   const avisos = useLista('avisos')
   const partidas = useLista('partidas')
+  const preguntas = useLista('preguntas')
   const [menu, setMenu] = useState(false)
-  const sinLeer = avisos.lista.filter((a) => !a.leido).length
+  const chat = useChatSinLeer()
+  const sinLeer = avisos.lista.filter((a) => !a.leido && a.tipo !== 'mensaje').length // los del chat van aparte
   const mio = perfiles.lista.find((p) => p.rol === rol)
   const suyo = perfiles.lista.find((p) => p.rol !== rol)
   const nombreSuyo = suyo?.nombre ?? 'tu pareja'
@@ -49,7 +53,7 @@ export function Inicio() {
 
   const textoRegalos = rol === 'autor' ? `${cerrados} sin abrir todavía` : cerrados === 1 ? 'Tenés 1 regalo para abrir' : `Tenés ${cerrados} regalos para abrir`
   const mostrarCartas = rol === 'pareja' && cartasCerradas > 0
-  const nada = !cargando && !cerrados && !proximo && !mostrarCartas && !abiertas.length
+  const nada = !cargando && !cerrados && !proximo && !mostrarCartas && !abiertas.length && !chat.cantidad && !preguntas.lista.some((p) => !p.respuestas[rol])
 
   return (
     <Pantalla
@@ -65,9 +69,11 @@ export function Inicio() {
               </span>
             )}
           </Link>
-          <button type="button" onClick={() => setMenu(true)} className="flex -space-x-3 rounded-full" aria-label="Abrir el menú: perfil y ajustes">
+          <button type="button" onClick={() => setMenu(true)} className="relative flex -space-x-3 rounded-full"
+            aria-label={chat.cantidad ? `Abrir el menú: perfil, chat (${chat.cantidad} sin leer) y ajustes` : 'Abrir el menú: perfil, chat y ajustes'}>
             {[mio, suyo].map((p) => p && <Avatar key={p.rol} nombre={p.nombre} foto={p.foto} tam={44} />)}
             {!mio && <Avatar nombre="?" tam={44} />}
+            {chat.cantidad > 0 && <span className="absolute -top-0.5 -right-0.5 size-3.5 rounded-full border-2 border-fondo bg-rosa" aria-hidden />}
           </button>
         </div>
       }
@@ -76,7 +82,14 @@ export function Inicio() {
       {!supabase && <p className="text-xs text-suave">Modo de prueba: se guarda solo en este dispositivo.</p>}
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
       <Contador />
-      <PreguntaHoy nombreSuyo={nombreSuyo} hayPareja={!!suyo} />
+      {chat.cantidad > 0 && chat.ultimo && (
+        <Link to="/chat">
+          <Fila icono={<IconMessageCircle size={20} />} color="bg-rosa-claro text-rosa" titulo={`${nombreSuyo} te escribió`}
+            detalle={chat.ultimo.texto.length > 70 ? `${chat.ultimo.texto.slice(0, 70)}…` : chat.ultimo.texto}
+            extra={<span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-rosa px-1.5 text-xs text-white">{chat.cantidad}</span>} />
+        </Link>
+      )}
+      <PreguntaHoy nombreSuyo={nombreSuyo} />
       {cerrados > 0 && (
         <Link to="/regalos">
           <Fila icono={<IconGift size={20} />} color="bg-rosa-claro text-rosa" titulo="Regalos" detalle={textoRegalos} />
@@ -90,7 +103,7 @@ export function Inicio() {
       )}
       {mostrarCartas && (
         <Link to="/cartas">
-          <Fila icono={<IconMail size={20} />} color="bg-rosa-claro text-rosa" titulo="Abrime cuando…"
+          <Fila icono={<IconMail size={20} />} color="bg-rosa-claro text-rosa" titulo="Cartas"
             detalle={cartasCerradas === 1 ? '1 carta esperando' : `${cartasCerradas} cartas esperando`} />
         </Link>
       )}

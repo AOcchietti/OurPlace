@@ -5,7 +5,7 @@ import { PREGUNTAS } from './preguntas'
 import type { Datos } from './datos'
 import { borrarAudio, enlaceAudio, guardarAudio } from './audiosLocales'
 import { borrarFoto, listarFotos, subirFoto } from './fotosLocales'
-import type { Ajuste, Album, Aviso, Carta, Evento, Ganada, Marca, Partida, Perfil, Plan, PreguntaDia, Regalo, Rol, Tabla, Valoracion } from './tipos'
+import type { Ajuste, Album, Aviso, Lectura, Mensaje, Carta, Evento, Ganada, Marca, Partida, Perfil, Plan, PreguntaDia, Regalo, Rol, Tabla, Valoracion } from './tipos'
 
 function leer<T>(tabla: Tabla, inicial: T[] = []): T[] {
   try {
@@ -185,6 +185,20 @@ export const datosLocales: Datos = {
     guardar('configuracion', [...leer<Ajuste>('configuracion').filter((a) => a.clave !== clave), { clave, valor }]),
   cambiarClave: async () => {
     throw new Error('En el modo de prueba no hay contraseña.')
+  },
+
+  mensajes: async (antesDe) => {
+    const todos = leer<Mensaje>('mensajes').filter((m) => !antesDe || m.creado < antesDe)
+    return todos.slice(-100)
+  },
+  mandarMensaje: async (texto, rol) =>
+    guardar('mensajes', [...leer<Mensaje>('mensajes'), { id: id(), de: rol, texto: texto.trim(), creado: new Date().toISOString() }]),
+  borrarMensaje: async (x) => guardar('mensajes', leer<Mensaje>('mensajes').filter((m) => m.id !== x)),
+  lecturas: async () => leer<Lectura>('lecturas'),
+  mirarChat: async (activo, rol) => {
+    const ahora = new Date()
+    const nueva: Lectura = { rol, leidoHasta: ahora.toISOString(), mirandoHasta: activo ? new Date(+ahora + 40_000).toISOString() : undefined }
+    guardar('lecturas', [...leer<Lectura>('lecturas').filter((l) => l.rol !== rol), nueva])
   },
 
   preguntas: async () => preguntasDePrueba(),

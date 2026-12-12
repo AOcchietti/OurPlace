@@ -10,6 +10,7 @@ import './index.css'
 import { Calendario } from './pages/Calendario'
 import { Avisos } from './pages/Avisos'
 import { Cartas } from './pages/Cartas'
+import { Chat } from './pages/Chat'
 import { Evento } from './pages/Evento'
 import { Galeria } from './pages/Galeria'
 import { Inicio } from './pages/Inicio'
@@ -51,6 +52,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/juegos/flota" element={<Suspense fallback={null}><PaginaJuego cual="flota" /></Suspense>} />
             <Route path="/juegos/ajedrez" element={<Suspense fallback={null}><PaginaJuego cual="ajedrez" /></Suspense>} />
             <Route path="/cartas" element={<Cartas />} />
+            <Route path="/chat" element={<Chat />} />
             <Route path="/avisos" element={<Avisos />} />
             <Route path="/preguntas" element={<Preguntas />} />
             <Route path="/perfil/:quien" element={<Perfil />} />

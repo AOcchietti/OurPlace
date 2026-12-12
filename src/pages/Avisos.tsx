@@ -22,7 +22,9 @@ const iconos: Record<string, ReactNode> = {
 }
 
 export function Avisos() {
-  const { lista, cargando, error, hacer } = useLista('avisos')
+  const avisos = useLista('avisos')
+  const { cargando, error, hacer } = avisos
+  const lista = avisos.lista.filter((a) => a.tipo !== 'mensaje') // los del chat tienen su propio numerito
   const navigate = useNavigate()
   const sinLeer = lista.filter((a) => !a.leido)
 
