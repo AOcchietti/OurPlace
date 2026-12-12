@@ -90,7 +90,6 @@ export const cuatro: DefJuego<EstadoCuatro> = {
   nombre: '4 en raya',
   lema: 'Cuatro seguidas y ganás',
   modos: ['mismo'],
-  nombresLocales: { autor: 'Rosa', pareja: 'Dorado' },
   inicial: (yo) => ({ estado: { celdas: Array(COLS * FILAS).fill(null) }, turno: alAzar(yo, otro(yo)) }),
   Tablero,
 }

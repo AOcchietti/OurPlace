@@ -125,7 +125,7 @@ function Tablero({ estado, turno, ganador, yo, puedoJugar, modo, nombre, jugar, 
 
   return (
     <div className="flex flex-col gap-2">
-      {!reloj && modo !== 'mismo' && (
+      {!reloj && (
         <p className="text-center text-xs text-suave">
           Blancas: {nombreDe('w')} · Negras: {nombreDe('b')}
         </p>
@@ -201,7 +201,7 @@ function Preparar({ yo, modo, nombre, alListo }: PropsPreparar<EstadoAjedrez>) {
       // sin memoria de opciones no pasa nada
     }
     const mio: Color = p.color === 'azar' ? (Math.random() < 0.5 ? 'w' : 'b') : p.color
-    const blancas: Rol = modo === 'mismo' ? 'autor' : mio === 'w' ? yo : otro(yo)
+    const blancas: Rol = mio === 'w' ? yo : otro(yo)
     const ms = p.minutos * 60000
     alListo({
       estado: {
@@ -216,10 +216,8 @@ function Preparar({ yo, modo, nombre, alListo }: PropsPreparar<EstadoAjedrez>) {
 
   return (
     <div className="flex flex-col gap-5 rounded-2xl bg-white p-4">
-      {modo !== 'mismo' && (
-        <Opciones titulo="Jugás con" valor={p.color} elegir={(color) => cambiar({ color })}
-          opciones={[{ valor: 'w', texto: '♔ Blancas' }, { valor: 'b', texto: '♚ Negras' }, { valor: 'azar', texto: 'Al azar' }]} />
-      )}
+      <Opciones titulo={modo === 'mismo' ? `${nombre(yo)} juega con` : 'Jugás con'} valor={p.color} elegir={(color) => cambiar({ color })}
+        opciones={[{ valor: 'w', texto: '♔ Blancas' }, { valor: 'b', texto: '♚ Negras' }, { valor: 'azar', texto: 'Al azar' }]} />
       {modo !== 'compu' && (
         <Opciones titulo="Tiempo para cada uno" valor={p.minutos} elegir={(minutos) => cambiar({ minutos })}
           opciones={[{ valor: 5, texto: '5 min' }, { valor: 10, texto: '10 min' }, { valor: 20, texto: '20 min' }, { valor: 0, texto: 'Sin límite' }]} />
@@ -256,7 +254,6 @@ export const ajedrez: DefJuego<EstadoAjedrez> = {
   nombre: 'Ajedrez',
   lema: 'Tocá una pieza y después a dónde va',
   modos: ['mismo', 'compu'],
-  nombresLocales: { autor: 'Blancas', pareja: 'Negras' },
   Preparar,
   compu,
   Tablero,

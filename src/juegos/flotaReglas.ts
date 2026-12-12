@@ -32,10 +32,10 @@ export function casillas(inicio: number, t: number, horizontal: boolean, n = N):
   return Array.from({ length: t }, (_, j) => (horizontal ? inicio + j : inicio + j * n))
 }
 
-// Un barco entra si no pisa ni toca (tampoco en diagonal) a los otros
-export function entra(celdas: number[], otros: number[][], n = N) {
+// Un barco entra si no pisa a otro (pueden quedar pegados)
+export function entra(celdas: number[], otros: number[][]) {
   const ocupadas = new Set(otros.flat())
-  return celdas.every((x) => !ocupadas.has(x) && vecinas(x, true, n).every((v) => !ocupadas.has(v)))
+  return celdas.every((x) => !ocupadas.has(x))
 }
 
 export function flotaAlAzar(n = N, tamanos = TAMANOS): number[][] {
@@ -44,7 +44,7 @@ export function flotaAlAzar(n = N, tamanos = TAMANOS): number[][] {
     for (const t of tamanos) {
       for (let k = 0; k < 400; k++) {
         const celdas = casillas(azar(n * n), t, Math.random() < 0.5, n)
-        if (celdas && entra(celdas, barcos, n)) {
+        if (celdas && entra(celdas, barcos)) {
           barcos.push(celdas)
           break
         }
@@ -82,8 +82,8 @@ export function disparar(estado: EstadoFlota, yo: Rol, celda: number): Jugada {
   const todos = flota.every((b) => hundido(b, tiros))
   return {
     estado: { ...estado, tiros: { ...estado.tiros, [yo]: tiros }, ultimo: { quien: yo, celda, resultado } },
-    // Si le pegás, seguís tirando
-    turno: barco ? yo : rival,
+    // Un tiro por turno, aunque sea tocado
+    turno: rival,
     ganador: todos ? yo : undefined,
   }
 }
@@ -95,9 +95,7 @@ export function tiroCompu(estado: EstadoFlota): Jugada {
   const flota = estado.flotas.autor!
   const libres = (cs: number[]) => cs.filter((x) => !tiros.includes(x))
   const heridos = tiros.filter((t) => flota.some((b) => b.includes(t) && !hundido(b, tiros)))
-  // Alrededor de un barco hundido no puede haber otro
-  const prohibidas = new Set(flota.filter((b) => hundido(b, tiros)).flatMap((b) => b.flatMap((x) => vecinas(x, true, n))))
-  const posibles = (cs: number[]) => libres(cs).filter((x) => !prohibidas.has(x))
+  const posibles = libres
   let opciones: number[] = []
   if (heridos.length > 1) {
     const vertical = heridos[0] % n === heridos[1] % n

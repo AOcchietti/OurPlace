@@ -24,6 +24,11 @@ export type PropsTablero<E> = {
   terminar: (ganador: Resultado, estado: E) => void
   // Hundir la flota: terminaste de acomodar los barcos (no hace falta que sea tu turno)
   listo: (barcos: number[][]) => void
+  // Juegos donde cada uno juega su parte (memory, tutifruti): guarda estado[clave][quien].
+  // A distancia "quien" es siempre uno mismo; en un mismo celular es el que está jugando.
+  poner: (clave: string, valor: unknown, quien: Rol) => void
+  // Id de la partida (para recordar cosas a medio hacer en este celular)
+  id: string
 }
 
 export type PropsPreparar<E> = { yo: Rol; modo: Modo; nombre: (r: Rol) => string; alListo: (j: Jugada<E>) => void }
@@ -39,5 +44,7 @@ export type DefJuego<E> = {
   compu?: (estado: E) => Jugada<E> | Promise<Jugada<E>> // la compu juega del lado "pareja"
   unir?: (estado: E, turno: Rol, quien: Rol, barcos: number[][]) => Jugada<E>
   texto?: (estado: E, yo: Rol, modo: Modo, nombre: (r: Rol) => string) => string | undefined // reemplaza "Te toca"
+  // Juegos donde cada uno juega su parte: con todo cargado, quién ganó (lo calcula cualquiera de los dos celulares)
+  resolver?: (estado: E) => Resultado | undefined
   Tablero: ComponentType<PropsTablero<E>>
 }

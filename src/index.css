@@ -82,3 +82,18 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .caer-ficha { animation: caer-ficha calc(0.3s + var(--filas) * 0.07s) both; }
 }
+
+/* Fondo de fotos del inicio: cada foto se acerca despacito y las nuevas entran con un fundido */
+@keyframes paneo {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.16); }
+}
+@keyframes fundido {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.fundido { animation: fundido 1.8s ease both; }
+@media (prefers-reduced-motion: no-preference) {
+  .paneo { animation: paneo 14s ease-in-out infinite alternate; }
+  .paneo.fundido { animation: fundido 1.8s ease both, paneo 14s ease-in-out infinite alternate; }
+}

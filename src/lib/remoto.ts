@@ -1,7 +1,7 @@
 // Datos compartidos en Supabase. Quién puede ver qué lo deciden las reglas de supabase/esquema.sql
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Datos } from './datos'
-import type { Aviso, Partida, Perfil, PreguntaDia, Regalo, Tabla, Valoracion } from './tipos'
+import type { Aviso, Ganada, Partida, Perfil, PreguntaDia, Regalo, Tabla, Valoracion } from './tipos'
 
 const FALTA = 'A la base de datos le falta un paso: ejecutá en Supabase el archivo nuevo de la carpeta supabase (lo explica el README).'
 const FALLO = 'No se pudo conectar. Revisá tu conexión y probá de nuevo.'
@@ -24,8 +24,8 @@ type Fila = Omit<Regalo, 'abierto' | 'contenido' | 'codigo' | 'fecha'> & {
   regalo_secretos: Secreto | Secreto[] | null
 }
 
-// Las listas que no son una tabla escuchan los cambios de otra
-const tablaReal: Partial<Record<Tabla, string>> = { preguntas: 'preguntas_del_dia' }
+// Las listas que no son una tabla escuchan los cambios de otras
+const tablasReales: Partial<Record<Tabla, string[]>> = { preguntas: ['preguntas_del_dia'], podio: ['partidas', 'resultados'] }
 
 const DURACION = 60 * 60 * 24 // segundos que vale cada enlace de foto
 const JPEG = { contentType: 'image/jpeg', cacheControl: '31536000' }
@@ -77,6 +77,17 @@ export function datosRemotos(db: SupabaseClient): Datos {
     terminarPartida: async (id, ganador, estado) =>
       void (await pedir(db.from('partidas').update(estado === undefined ? { ganador } : { ganador, estado }).eq('id', id).is('ganador', null))),
     flotaLista: async (id, barcos) => void (await pedir(db.rpc('flota_lista', { p_id: id, p_barcos: barcos }))),
+    ponerEnPartida: async (id, clave, valor) => void (await pedir(db.rpc('partida_poner', { p_id: id, p_clave: clave, p_valor: valor }))),
+    guardarResultado: async (juego, ganador) => void (await pedir(db.from('resultados').insert({ juego, ganador }))),
+    podio: async () => {
+      type Fila = { juego: Ganada['juego']; ganador: Ganada['ganador']; creado_en: string }
+      const [distancia, juntos] = await Promise.all([
+        pedir(db.from('partidas').select('juego, ganador, creado_en').in('ganador', ['autor', 'pareja', 'empate']).order('creado_en', { ascending: false }).limit(5000)),
+        pedir(db.from('resultados').select('juego, ganador, creado_en').order('creado_en', { ascending: false }).limit(5000)),
+      ])
+      const de = (filas: unknown, esJuntos: boolean) => ((filas ?? []) as Fila[]).map((f): Ganada => ({ juego: f.juego, ganador: f.ganador, fecha: f.creado_en, juntos: esJuntos }))
+      return [...de(distancia, false), ...de(juntos, true)].sort((a, b) => b.fecha.localeCompare(a.fecha))
+    },
 
     preguntas: async () => {
       // La base solo manda la respuesta del otro si ya respondiste la tuya
@@ -215,10 +226,9 @@ export function datosRemotos(db: SupabaseClient): Datos {
       (await pedir(db.rpc('abrir_regalo', { p_id: id, p_codigo: codigo ?? null }))) === true,
 
     escuchar: (tabla, alCambiar) => {
-      const canal = db
-        .channel(`${tabla}-${Math.random().toString(36).slice(2)}`)
-        .on('postgres_changes', { event: '*', schema: 'public', table: tablaReal[tabla] ?? tabla }, alCambiar)
-        .subscribe()
+      const canal = db.channel(`${tabla}-${Math.random().toString(36).slice(2)}`)
+      for (const t of tablasReales[tabla] ?? [tabla]) canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, alCambiar)
+      canal.subscribe()
       return () => void db.removeChannel(canal)
     },
   }

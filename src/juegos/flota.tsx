@@ -1,4 +1,4 @@
-import { IconArrowsShuffle, IconRotateClockwise, IconTrash } from '@tabler/icons-react'
+import { IconArrowsShuffle, IconTrash } from '@tabler/icons-react'
 import { useState } from 'react'
 import { boton, botonSuave } from '../lib/estilos'
 import type { Rol } from '../lib/tipos'
@@ -32,7 +32,8 @@ function Grilla({ n, chica, celda }: { n: number; chica?: boolean; celda: (i: nu
 const nombreCelda = (i: number, n: number) => `${String.fromCharCode(65 + Math.floor(i / n))}${(i % n) + 1}`
 const nombresBarcos: Record<number, string> = { 5: 'Portaaviones', 4: 'Acorazado', 3: 'Crucero', 2: 'Lancha' }
 
-// Acomodar los barcos a mano: elegís uno, tocás dónde empieza, y "Girar" lo pone parado o acostado
+// Acomodar los barcos a mano: elegís uno, elegís si va acostado o parado y tocás dónde empieza.
+// Un barco ya puesto se elige tocándolo; tocándolo otra vez se gira, y tocando otra casilla se mueve.
 function Colocar({ alListo }: { alListo: (barcos: number[][]) => void }) {
   const [barcos, setBarcos] = useState<(number[] | null)[]>(() => TAMANOS.map(() => null))
   const [elegido, setElegido] = useState<number | null>(0)
@@ -44,62 +45,90 @@ function Colocar({ alListo }: { alListo: (barcos: number[][]) => void }) {
     const i = lista.findIndex((b) => !b)
     return i < 0 ? null : i
   }
+  const esHorizontal = (b: number[]) => b.length < 2 || b[1] - b[0] === 1
+
+  // Pone el barco k empezando en "inicio" (si ya estaba puesto, lo mueve). Devuelve si se pudo.
+  function poner(k: number, inicio: number, h: boolean, lista = barcos) {
+    const celdas = casillas(inicio, TAMANOS[k], h)
+    if (!celdas) {
+      setProblema(h ? 'Ahí no entra: se sale por la derecha.' : 'Ahí no entra: se sale por abajo.')
+      return false
+    }
+    if (!entra(celdas, lista.filter((b, j): b is number[] => !!b && j !== k))) {
+      setProblema('Ahí se pisa con otro barco.')
+      return false
+    }
+    const nuevos = lista.map((x, j) => (j === k ? celdas : x))
+    setBarcos(nuevos)
+    // Si era uno nuevo, pasa al siguiente que falte
+    if (!lista[k]) setElegido(siguiente(nuevos))
+    return true
+  }
 
   function tocar(i: number) {
     setProblema('')
     const tocado = barcos.findIndex((b) => b?.includes(i))
     if (tocado >= 0) {
-      // Levantar un barco para moverlo o girarlo
       const b = barcos[tocado]!
-      setHorizontal(b.length < 2 || b[1] - b[0] === 1)
-      setBarcos(barcos.map((x, k) => (k === tocado ? null : x)))
-      setElegido(tocado)
+      if (tocado !== elegido) {
+        setElegido(tocado)
+        setHorizontal(esHorizontal(b))
+        return
+      }
+      // Tocar el barco elegido lo gira sobre su primera casilla
+      if (poner(tocado, b[0], !esHorizontal(b))) setHorizontal(!esHorizontal(b))
       return
     }
-    if (elegido === null) return setProblema('Ya están todos. Tocá un barco si lo querés mover.')
-    const celdas = casillas(i, TAMANOS[elegido], horizontal)
-    if (!celdas) return setProblema(horizontal ? 'No entra: se sale por la derecha.' : 'No entra: se sale por abajo.')
-    if (!entra(celdas, puestos)) return setProblema('Tiene que quedar agua entre barcos: no se pueden tocar.')
-    const nuevos = barcos.map((x, k) => (k === elegido ? celdas : x))
-    setBarcos(nuevos)
-    setElegido(siguiente(nuevos))
+    if (elegido === null) return setProblema('Están todos. Tocá un barco para moverlo o girarlo.')
+    poner(elegido, i, horizontal)
   }
 
-  function alAzar() {
+  function orientar(h: boolean) {
     setProblema('')
-    setBarcos(flotaAlAzar())
-    setElegido(null)
+    setHorizontal(h)
+    const b = elegido !== null ? barcos[elegido] : null
+    if (b && esHorizontal(b) !== h && !poner(elegido!, b[0], h)) setHorizontal(!h)
   }
+
+  const nombreElegido = elegido !== null ? nombresBarcos[TAMANOS[elegido]].toLowerCase() : ''
+  const ayuda = elegido === null
+    ? 'Todo en su lugar. Tocá un barco si lo querés mover o girar.'
+    : barcos[elegido]
+      ? `Elegiste el ${nombreElegido}: tocá otra casilla para moverlo o tocalo de nuevo para girarlo.`
+      : `Tocá la casilla donde empieza el ${nombreElegido} (de ${TAMANOS[elegido]}).`
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-suave">
-        Elegí un barco, girálo si querés y tocá la casilla donde empieza. Para moverlo, tocalo en el tablero.
-      </p>
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Barcos">
         {TAMANOS.map((t, k) => (
-          <button key={k} type="button" role="radio" aria-checked={elegido === k} onClick={() => { setElegido(barcos[k] ? elegido : k); setProblema('') }}
-            disabled={!!barcos[k]} aria-label={`${nombresBarcos[t]} de ${t}${barcos[k] ? ', ya ubicado' : ''}`}
-            className={`flex items-center gap-1 rounded-full border px-2 py-1.5 ${elegido === k ? 'border-rosa bg-rosa-claro' : 'border-borde bg-white'} disabled:opacity-40`}>
+          <button key={k} type="button" role="radio" aria-checked={elegido === k} onClick={() => { setElegido(k); setProblema(''); if (barcos[k]) setHorizontal(esHorizontal(barcos[k]!)) }}
+            aria-label={`${nombresBarcos[t]} de ${t}${barcos[k] ? ', ya ubicado' : ''}`}
+            className={`flex items-center gap-1 rounded-full border px-2 py-1.5 ${elegido === k ? 'border-rosa bg-rosa-claro' : 'border-borde bg-white'} ${barcos[k] && elegido !== k ? 'opacity-50' : ''}`}>
             {Array.from({ length: t }, (_, j) => <span key={j} className={`size-2.5 rounded-[2px] ${barcos[k] ? 'bg-suave' : 'bg-salvia'}`} />)}
           </button>
         ))}
       </div>
+      <div role="radiogroup" aria-label="Orientación" className="flex rounded-full bg-rosa-claro/70 p-1">
+        {[true, false].map((h) => (
+          <button key={String(h)} type="button" role="radio" aria-checked={horizontal === h} onClick={() => orientar(h)}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm transition-colors ${horizontal === h ? 'bg-white text-rosa shadow-sm' : 'text-suave'}`}>
+            <span aria-hidden className="text-base leading-none">{h ? '↔' : '↕'}</span> {h ? 'Acostado' : 'Parado'}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-suave" aria-live="polite">{ayuda}</p>
       <Grilla
         n={10}
         celda={(i) => {
           const k = barcos.findIndex((b) => b?.includes(i))
           return k >= 0
-            ? { clase: 'bg-salvia active:bg-rosa', alTocar: () => tocar(i), etiqueta: `${nombreCelda(i, 10)}, ${nombresBarcos[TAMANOS[k]]}` }
+            ? { clase: k === elegido ? 'bg-rosa' : 'bg-salvia', alTocar: () => tocar(i), etiqueta: `${nombreCelda(i, 10)}, ${nombresBarcos[TAMANOS[k]]}` }
             : { clase: 'bg-white active:bg-rosa-claro', alTocar: () => tocar(i), etiqueta: `${nombreCelda(i, 10)}, agua` }
         }}
       />
       {problema && <p role="alert" className="text-sm text-rosa">{problema}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={`${botonSuave} flex items-center gap-1`} onClick={() => setHorizontal((h) => !h)} disabled={elegido === null}>
-          <IconRotateClockwise size={16} aria-hidden /> {horizontal ? 'Acostado' : 'Parado'}
-        </button>
-        <button type="button" className={`${botonSuave} flex items-center gap-1`} onClick={alAzar}>
+        <button type="button" className={`${botonSuave} flex items-center gap-1`} onClick={() => { setProblema(''); setBarcos(flotaAlAzar()); setElegido(null) }}>
           <IconArrowsShuffle size={16} aria-hidden /> Al azar
         </button>
         <button type="button" className={`${botonSuave} flex items-center gap-1`} onClick={() => { setBarcos(TAMANOS.map(() => null)); setElegido(0); setProblema('') }}>

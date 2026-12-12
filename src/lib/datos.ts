@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { datosLocales } from './local'
 import { datosRemotos } from './remoto'
 import { supabase } from './supabase'
-import type { Aviso, Carta, Evento, Foto, Juego, JuegoTurnos, Marca, Partida, Perfil, PerfilNuevo, Plan, PreguntaDia, Regalo, RegaloNuevo, Resultado, Rol, Suscripcion, Tabla, Valoracion } from './tipos'
+import type { Aviso, Carta, Evento, Foto, Ganada, Juego, JuegoTurnos, Marca, Partida, Perfil, PerfilNuevo, Plan, PreguntaDia, Regalo, RegaloNuevo, Resultado, Rol, Suscripcion, Tabla, Valoracion } from './tipos'
 
 export type Datos = {
   eventos(): Promise<Evento[]>
@@ -38,6 +38,11 @@ export type Datos = {
   terminarPartida(id: string, ganador: Resultado, estado?: unknown): Promise<void>
   // Hundir la flota: cada uno avisa que acomodó sus barcos; cuando están los dos, arranca
   flotaLista(id: string, barcos: number[][], rol: Rol): Promise<void>
+  // Juegos donde cada uno juega su parte (memory, tutifruti): guarda lo tuyo en estado[clave][rol]
+  ponerEnPartida(id: string, clave: string, valor: unknown, rol: Rol): Promise<void>
+  // Partida jugada en un mismo celular: solo se guarda quién ganó, para el podio
+  guardarResultado(juego: JuegoTurnos, ganador: Rol | 'empate', rol: Rol): Promise<void>
+  podio(): Promise<Ganada[]>
   preguntas(): Promise<PreguntaDia[]>
   responder(fecha: string, texto: string, rol: Rol): Promise<void>
   avisos(): Promise<Aviso[]>

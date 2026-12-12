@@ -1,13 +1,14 @@
-import { IconBell, IconCalendar, IconGift, IconMail } from '@tabler/icons-react'
+import { IconBell, IconCalendar, IconGift, IconMail, IconPhotoPlus } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Contador } from '../components/Contador'
 import { Fila } from '../components/Fila'
 import { Pantalla } from '../components/Pantalla'
-import { PaseFotos } from '../components/PaseFotos'
+import { FondoFotos } from '../components/FondoFotos'
 import { PreguntaHoy } from '../components/PreguntaHoy'
 import { config } from '../config'
 import { ordenarEventos, useLista } from '../lib/datos'
+import { tarjeta } from '../lib/estilos'
 import { aTexto, fechaLarga } from '../lib/fechas'
 import { useSesion } from '../lib/sesion'
 import { supabase } from '../lib/supabase'
@@ -26,6 +27,7 @@ export function Inicio() {
   const cartas = useLista('cartas')
   const perfiles = useLista('perfiles')
   const avisos = useLista('avisos')
+  const fotos = useLista('fotos')
   const sinLeer = avisos.lista.filter((a) => !a.leido).length
   const mio = perfiles.lista.find((p) => p.rol === rol)
   const suyo = perfiles.lista.find((p) => p.rol !== rol)
@@ -46,6 +48,9 @@ export function Inicio() {
       : cartas.lista.length ? 'Todas abiertas' : 'Todavía no hay cartas'
 
   return (
+    // "isolate" para que el fondo de fotos quede detrás del contenido pero delante del color de la página
+    <div className="relative isolate">
+    <FondoFotos fotos={fotos.lista} />
     <Pantalla
       antetitulo={mio ? `${saludo()}, ${mio.nombre}` : saludo()}
       titulo={config.nombreApp}
@@ -85,11 +90,17 @@ export function Inicio() {
       <Link to="/cartas">
         <Fila icono={<IconMail size={20} />} color="bg-salvia-claro text-salvia" titulo="Abrime cuando…" detalle={cartas.cargando ? '' : textoCartas} />
       </Link>
-      <PaseFotos />
+      {!fotos.cargando && !fotos.lista.length && (
+        <Link to="/galeria" className={`${tarjeta} flex flex-col items-center gap-2 py-8 text-suave`}>
+          <IconPhotoPlus size={28} className="text-rosa" aria-hidden />
+          Suban su primera foto: van a aparecer de fondo acá
+        </Link>
+      )}
       <div className="mt-4 flex flex-col items-center gap-3 text-sm text-suave">
         {rol === 'autor' && <Link to="/bienvenida" className="underline">Ver la bienvenida que le va a salir a ella</Link>}
         {salir && <button onClick={salir} className="underline">Cerrar sesión</button>}
       </div>
     </Pantalla>
+    </div>
   )
 }

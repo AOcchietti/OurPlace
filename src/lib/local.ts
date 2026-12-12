@@ -4,7 +4,7 @@ import { aTexto } from './fechas'
 import { PREGUNTAS } from './preguntas'
 import type { Datos } from './datos'
 import { borrarFoto, listarFotos, subirFoto } from './fotosLocales'
-import type { Aviso, Carta, Evento, Marca, Partida, Perfil, Plan, PreguntaDia, Regalo, Rol, Tabla, Valoracion } from './tipos'
+import type { Aviso, Carta, Evento, Ganada, Marca, Partida, Perfil, Plan, PreguntaDia, Regalo, Rol, Tabla, Valoracion } from './tipos'
 
 function leer<T>(tabla: Tabla, inicial: T[] = []): T[] {
   try {
@@ -18,7 +18,11 @@ function leer<T>(tabla: Tabla, inicial: T[] = []): T[] {
 
 // Para que todas las pantallas abiertas se enteren de los cambios
 const oyentes = new Map<Tabla, Set<() => void>>()
-export const avisarCambio = (tabla: Tabla) => oyentes.get(tabla)?.forEach((f) => f())
+export const avisarCambio = (tabla: Tabla) => {
+  oyentes.get(tabla)?.forEach((f) => f())
+  // El podio se arma con las partidas
+  if (tabla === 'partidas') oyentes.get('podio')?.forEach((f) => f())
+}
 
 function guardar<T>(tabla: Tabla, lista: T[]) {
   try {
@@ -137,6 +141,23 @@ export const datosLocales: Datos = {
       const j = unirFlota(q.estado as EstadoFlota, q.turno, rol, barcos)
       return { ...q, estado: j.estado, turno: j.turno }
     })),
+
+  ponerEnPartida: async (x, clave, valor, rol) =>
+    guardar('partidas', leer<Partida>('partidas').map((q) => {
+      if (q.id !== x || q.ganador) return q
+      const estado = (q.estado ?? {}) as Record<string, Record<string, unknown> | undefined>
+      if (estado[clave]?.[rol] != null) return q
+      return { ...q, estado: { ...estado, [clave]: { ...estado[clave], [rol]: valor } } }
+    })),
+  // En modo de prueba, lo jugado en un mismo celular se guarda junto con el podio
+  guardarResultado: async (juego, ganador) =>
+    guardar('podio', [...leer<Ganada>('podio'), { juego, ganador, fecha: new Date().toISOString(), juntos: true }]),
+  podio: async () => {
+    const distancia = leer<Partida>('partidas')
+      .filter((p) => p.ganador && p.ganador !== 'anulada')
+      .map((p): Ganada => ({ juego: p.juego, ganador: p.ganador as Ganada['ganador'], fecha: p.creada, juntos: false }))
+    return [...distancia, ...leer<Ganada>('podio')].sort((a, b) => b.fecha.localeCompare(a.fecha))
+  },
 
   preguntas: async () => preguntasDePrueba(),
   responder: async (fecha, texto, rol) => {

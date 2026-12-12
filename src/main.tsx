@@ -14,7 +14,7 @@ import { Evento } from './pages/Evento'
 import { Galeria } from './pages/Galeria'
 import { Inicio } from './pages/Inicio'
 import { Juegos } from './pages/Juegos'
-import { Memory } from './pages/Memory'
+import { Estadisticas } from './pages/Estadisticas'
 import { Planes } from './pages/Planes'
 import { Preguntas } from './pages/Preguntas'
 import { Regalos } from './pages/Regalos'
@@ -35,7 +35,9 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/galeria" element={<Galeria />} />
             <Route path="/juegos" element={<Juegos />} />
             <Route path="/juegos/ruleta" element={<Planes />} />
-            <Route path="/juegos/memory" element={<Memory />} />
+            <Route path="/juegos/podio" element={<Estadisticas />} />
+            <Route path="/juegos/memory" element={<Suspense fallback={null}><PaginaJuego cual="memory" /></Suspense>} />
+            <Route path="/juegos/tutifruti" element={<Suspense fallback={null}><PaginaJuego cual="tutifruti" /></Suspense>} />
             <Route path="/juegos/cuatro" element={<Suspense fallback={null}><PaginaJuego cual="cuatro" /></Suspense>} />
             <Route path="/juegos/flota" element={<Suspense fallback={null}><PaginaJuego cual="flota" /></Suspense>} />
             <Route path="/juegos/ajedrez" element={<Suspense fallback={null}><PaginaJuego cual="ajedrez" /></Suspense>} />

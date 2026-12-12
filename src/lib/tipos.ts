@@ -15,10 +15,13 @@ export type Regalo = {
 }
 export type RegaloNuevo = Pick<Regalo, 'nivel' | 'titulo' | 'metodo' | 'fecha' | 'codigo'> & { contenido: string }
 export type Rol = 'autor' | 'pareja'
-export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos' | 'cartas' | 'records' | 'perfiles' | 'valoraciones' | 'partidas' | 'avisos' | 'preguntas'
+export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos' | 'cartas' | 'records' | 'perfiles' | 'valoraciones' | 'partidas' | 'avisos' | 'preguntas' | 'podio'
 export type Valoracion = { eventoId: string; rol: Rol; estrellas: number; comentario: string }
-export type JuegoTurnos = 'ajedrez' | 'cuatro' | 'flota'
-export type Resultado = Rol | 'empate'
+export type JuegoTurnos = 'ajedrez' | 'cuatro' | 'flota' | 'memory' | 'tutifruti'
+// "anulada": se dejó sin terminar a propósito y no cuenta para el podio
+export type Resultado = Rol | 'empate' | 'anulada'
+// Una partida terminada, para el podio: a distancia (partidas) o en un mismo celular (resultados)
+export type Ganada = { juego: JuegoTurnos; ganador: Rol | 'empate'; fecha: string; juntos: boolean }
 export type Partida = {
   id: string
   juego: JuegoTurnos

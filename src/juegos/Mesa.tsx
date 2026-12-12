@@ -29,20 +29,23 @@ function guardarLocal<E>(juego: string, modo: ModoLocal, j: Jugada<E> | null) {
   }
 }
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms))
+// Las partidas locales llevan un número para que cada partida nueva arranque con el tablero limpio
+type Local<E> = Jugada<E> & { creada?: number }
 
-// Todo lo común de los juegos por turnos: a distancia (guardado en la nube) o en este celular
+// Todo lo común de los juegos: a distancia (guardado en la nube), en este celular o contra la compu
 export function Mesa<E>({ def }: { def: DefJuego<E> }) {
   const { rol } = useSesion()
   const partidas = useLista('partidas')
   const perfiles = useLista('perfiles')
   const suyo = perfiles.lista.find((p) => p.rol !== rol)
+  const mio = perfiles.lista.find((p) => p.rol === rol)
   const nombreSuyo = suyo?.nombre ?? 'tu pareja'
   const [elegido, setElegido] = useState<Modo | null>(null)
   const modo: Modo = elegido ?? (suyo ? 'distancia' : def.modos[0])
   const [preparando, setPreparando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [aviso, setAviso] = useState('')
-  const [locales, setLocales] = useState<Partial<Record<ModoLocal, Jugada<E> | null>>>(() =>
+  const [locales, setLocales] = useState<Partial<Record<ModoLocal, Local<E> | null>>>(() =>
     Object.fromEntries(def.modos.map((m) => [m, leerLocal<E>(def.juego, m)])),
   )
   const distancia = modo === 'distancia'
@@ -70,8 +73,13 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
     if (!guardada) setAviso('Esa jugada no se guardó: ya no era tu turno.')
   }
 
-  async function abandonar() {
-    if (enCurso && confirm('¿Abandonar la partida? Gana la otra persona.')) await partidas.hacer(() => datos.terminarPartida(enCurso.id, otro(rol)))
+  async function rendirse() {
+    if (enCurso && confirm(`¿Te rendís? Gana ${nombreSuyo} y cuenta para el podio.`))
+      await partidas.hacer(() => datos.terminarPartida(enCurso.id, otro(rol), { ...(enCurso.estado as object), fin: 'abandono' }))
+  }
+  async function anular() {
+    if (enCurso && confirm('¿Anular la partida? Queda sin ganador y no cuenta para el podio.'))
+      await partidas.hacer(() => datos.terminarPartida(enCurso.id, 'anulada'))
   }
 
   // Festejo solo cuando la victoria pasa mientras mirás
@@ -83,19 +91,28 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
   }, [actual, rol])
 
   // ---- en este celular ----
-  function ponerLocal(j: Jugada<E> | null) {
+  // En "mismo" cada lado es una persona: "autor" es quien tiene el celular y "pareja" el otro
+  const real = (lado: Rol): Rol => (lado === 'autor' ? rol : otro(rol))
+  function ponerLocal(nueva: Local<E> | null) {
     if (distancia) return
+    const antes = locales[modo]
+    const j = nueva && { ...nueva, creada: nueva.creada ?? antes?.creada ?? Date.now() }
     setLocales((l) => ({ ...l, [modo]: j }))
     guardarLocal(def.juego, modo, j)
+    // Al terminar en un mismo celular se anota quién ganó, para el podio
+    if (modo === 'mismo' && j?.ganador && j.ganador !== 'anulada' && !antes?.ganador) {
+      const g = j.ganador === 'empate' ? 'empate' : real(j.ganador)
+      datos.guardarResultado(def.juego, g, rol).catch(() => setAviso('No se pudo anotar el resultado en el podio.'))
+    }
   }
   function nuevaLocal() {
     setAviso('')
     if (def.Preparar) setPreparando(true)
-    else if (def.inicial) ponerLocal(def.inicial('autor', modo))
+    else if (def.inicial) ponerLocal({ ...def.inicial('autor', modo), creada: Date.now() })
   }
   function jugarLocal(j: Jugada<E>) {
     ponerLocal(j)
-    if (j.ganador && (!compu || j.ganador === 'autor')) festejar('confeti')
+    if (j.ganador && j.ganador !== 'empate' && j.ganador !== 'anulada' && (!compu || j.ganador === 'autor')) festejar('confeti')
   }
 
   // La compu piensa (puede tardar un poco: el ajedrez usa un motor de verdad)
@@ -110,8 +127,9 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
         if (falta > 0) await esperar(falta)
         if (!vigente) return
         setLocales((l) => {
-          guardarLocal(def.juego, 'compu', j)
-          return { ...l, compu: j }
+          const nueva = { ...j, creada: l.compu?.creada }
+          guardarLocal(def.juego, 'compu', nueva)
+          return { ...l, compu: nueva }
         })
       } catch {
         if (vigente) setAviso('La compu se trabó. Probá empezar de nuevo.')
@@ -133,20 +151,38 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
       if (enCurso) await partidas.hacer(() => datos.flotaLista(enCurso.id, barcos, rol))
     } else if (local && def.unir) ponerLocal(def.unir(local.estado, local.turno, 'autor', barcos))
   }
+  async function poner(claveDato: string, valor: unknown, quien: Rol) {
+    if (distancia) {
+      if (enCurso) await partidas.hacer(() => datos.ponerEnPartida(enCurso.id, claveDato, valor, rol))
+    } else if (local && !local.ganador) {
+      const estado = local.estado as Record<string, Record<string, unknown> | undefined>
+      ponerLocal({ ...local, estado: { ...estado, [claveDato]: { ...estado[claveDato], [quien]: valor } } as E })
+    }
+  }
 
   // ---- quién se llama cómo y qué se muestra ----
   const nombre = (r: Rol) =>
     distancia ? (r === rol ? 'Vos' : nombreSuyo)
     : compu ? (r === 'autor' ? 'Vos' : 'La compu')
-    : (def.nombresLocales?.[r] ?? (r === 'autor' ? 'Jugador 1' : 'Jugador 2'))
+    : r === 'autor' ? (mio?.nombre ?? 'Jugador 1') : (suyo?.nombre ?? 'Jugador 2')
   const partida: Jugada<E> | null = distancia ? (actual ? { estado: actual.estado as E, turno: actual.turno, ganador: actual.ganador } : null) : local
+  const idPartida = distancia ? (actual?.id ?? '') : `local-${def.juego}-${modo}-${local?.creada ?? 0}`
   const yo: Rol = distancia ? rol : compu ? 'autor' : (partida?.turno ?? 'autor')
   const puedoJugar = !!partida && !partida.ganador && !ocupado && (distancia ? partida.turno === rol : compu ? partida.turno === 'autor' : true)
+
+  // Juegos donde cada uno juega su parte: cuando está todo, cualquiera de los dos celulares anota el resultado
+  const resultado = partida && !partida.ganador ? def.resolver?.(partida.estado) : undefined
+  useEffect(() => {
+    if (resultado && partida) terminar(resultado, partida.estado)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultado])
 
   let estadoTexto = ''
   if (partida?.ganador) {
     const g = partida.ganador
-    estadoTexto = g === 'empate' ? 'Empate' : distancia ? (g === rol ? '¡Ganaste! 🏆' : `Ganó ${nombreSuyo}`)
+    estadoTexto = g === 'anulada' ? 'Partida anulada: no cuenta'
+      : g === 'empate' ? 'Empate'
+      : distancia ? (g === rol ? '¡Ganaste! 🏆' : `Ganó ${nombreSuyo}`)
       : compu ? (g === 'autor' ? '¡Le ganaste a la compu! 🏆' : 'Ganó la compu. ¿Otra?') : `¡Ganó ${nombre(g)}! 🏆`
   } else if (partida) {
     estadoTexto = def.texto?.(partida.estado, yo, modo, nombre) ?? (
@@ -163,7 +199,8 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
       {titulos[m]}
     </button>
   )
-  const textoLocal = def.modos.includes('compu') ? 'contra la compu' : 'en este celular'
+  const textoLocal = def.modos.includes('compu') && !def.modos.includes('mismo') ? 'contra la compu' : 'en este celular'
+  const hayGanadas = mias.some((p) => p.ganador && p.ganador !== 'anulada')
 
   return (
     <Pantalla volver={{ a: '/juegos', texto: 'Juegos' }} antetitulo={def.lema} titulo={def.nombre}>
@@ -180,7 +217,7 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
       ) : preparando && Preparar ? (
         <>
           <Preparar key={modo} yo={distancia ? rol : 'autor'} modo={modo} nombre={nombre}
-            alListo={(j) => (distancia ? crear(j) : (setPreparando(false), ponerLocal(j)))} />
+            alListo={(j) => (distancia ? crear(j) : (setPreparando(false), ponerLocal({ ...j, creada: Date.now() })))} />
           {partida && (
             <button type="button" className="text-sm text-suave underline" onClick={() => setPreparando(false)}>Volver a la partida</button>
           )}
@@ -190,18 +227,21 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
           {partida && (
             <div className="flex items-baseline justify-between gap-2">
               <p aria-live="polite" className="font-titulo text-xl">{estadoTexto}</p>
-              {distancia && mias.some((p) => p.ganador) && (
+              {distancia && hayGanadas && (
                 <p className="shrink-0 text-xs text-suave">Vos {ganadas(rol)} · {nombreSuyo} {ganadas(otro(rol))}</p>
               )}
             </div>
           )}
           {partida && (
-            <Tablero estado={partida.estado} turno={partida.turno} ganador={partida.ganador} yo={yo} puedoJugar={puedoJugar}
-              modo={modo} local={!distancia} nombre={nombre} jugar={distancia ? jugarDistancia : jugarLocal} terminar={terminar} listo={listo} />
+            <Tablero key={`${idPartida}-${rol}`} id={idPartida} estado={partida.estado} turno={partida.turno} ganador={partida.ganador} yo={yo} puedoJugar={puedoJugar}
+              modo={modo} local={!distancia} nombre={nombre} jugar={distancia ? jugarDistancia : jugarLocal} terminar={terminar} listo={listo} poner={poner} />
           )}
           {distancia ? (
             enCurso ? (
-              <button className={botonSuave} onClick={abandonar}>Abandonar la partida</button>
+              <div className="flex gap-2">
+                <button className={`${botonSuave} flex-1`} onClick={rendirse}>Rendirme</button>
+                <button className={`${botonSuave} flex-1`} onClick={anular}>Anular (no cuenta)</button>
+              </div>
             ) : (
               <button className={boton} onClick={() => (Preparar ? setPreparando(true) : def.inicial && crear(def.inicial(rol, 'distancia')))} disabled={partidas.cargando}>
                 {actual ? 'Revancha' : `Desafiar a ${nombreSuyo}`}
@@ -209,7 +249,7 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
             )
           ) : (
             <button className={partida && !partida.ganador ? botonSuave : boton} onClick={nuevaLocal}>
-              {partida ? (partida.ganador ? 'Jugar otra' : 'Empezar de nuevo') : 'Empezar'}
+              {partida ? (partida.ganador ? 'Jugar otra' : 'Empezar de nuevo (esta no cuenta)') : 'Empezar'}
             </button>
           )}
         </>

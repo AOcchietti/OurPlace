@@ -29,7 +29,8 @@ Para instalarla de verdad hay que publicarla (Vercel).
 1. En https://supabase.com creá un proyecto nuevo (región de Europa, por ejemplo París).
 2. **SQL Editor**: pegá y ejecutá (Run), de a uno y en este orden, los archivos de la
    carpeta `supabase/`: `esquema.sql`, `fotos.sql`, `cartas-y-records.sql`, `perfiles.sql`,
-   `registro.sql`, `planes-juegos-y-avisos.sql` y `juegos-y-pregunta-del-dia.sql`.
+   `registro.sql`, `planes-juegos-y-avisos.sql`, `juegos-y-pregunta-del-dia.sql` y
+   `podio-memory-y-tutifruti.sql`.
 3. Opcional, pero recomendado: para que solo ella pueda crear la segunda cuenta, ejecutá
    esto con su mail entre las comillas:
 
@@ -79,7 +80,10 @@ El plan gratis pausa el proyecto después de una semana sin uso; se reactiva des
 - `src/pages/`: una pantalla por archivo
 - `src/components/Recorrido.tsx`: la bienvenida de la primera vez
 - `src/lib/festejo.ts`: corazones, nieve, adornos, globos y confeti
-- `src/juegos/`: 4 en raya, hundir la flota y ajedrez (`motor.ts` es la compu del ajedrez)
+- `src/juegos/`: todos los juegos (`Mesa.tsx` es lo común: a distancia, en un celu, contra la
+  compu, rendirse y anular; `motor.ts` es la compu del ajedrez)
+- `src/lib/podio.ts` y `src/pages/Estadisticas.tsx`: el podio y las estadísticas
+- `src/components/FondoFotos.tsx`: el collage de fotos del fondo del inicio
 - `public/stockfish/`: el motor de ajedrez Stockfish (licencia GPL-3, ver `LICENCIA-GPL3.txt`)
 - `src/lib/preguntas.json`: las preguntas del día
 - `supabase/functions/enviar-aviso/`: la función que manda las notificaciones
@@ -88,10 +92,12 @@ El plan gratis pausa el proyecto después de una semana sin uso; se reactiva des
 
 ## Estado
 - Funciona: bienvenida interactiva con carnet, festejos navideños, contador de tiempo
-  juntos, pregunta del día, galería, calendario con estrellas, comentarios y fotos de cada
-  plan, cartas "Abrime cuando…", regalos por niveles, ruleta, memory con cuatro niveles,
-  4 en raya, hundir la flota (10x10, cada uno acomoda sus barcos), ajedrez (con reloj y
-  contra la compu en cinco niveles) y buzón de avisos.
+  juntos, pregunta del día, fondo de fotos en el inicio, galería, calendario con estrellas,
+  comentarios y fotos de cada plan, cartas "Abrime cuando…", regalos por niveles, ruleta y
+  buzón de avisos.
+- Juegos (con podio y estadísticas): tutifruti, memory (contra reloj a distancia o con
+  marcadores en un celu), 4 en raya, hundir la flota y ajedrez (con reloj y contra la compu).
+  Las partidas en un mismo celular también suman al podio; las anuladas y las de la compu no.
 - Con Supabase: registro (máximo dos cuentas), login, datos compartidos y avisos
   automáticos. Las notificaciones al celular necesitan los pasos de arriba.
 - Pendiente: editar el perfil, mapa y chat.

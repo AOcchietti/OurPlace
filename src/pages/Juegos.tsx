@@ -1,32 +1,45 @@
-import { IconCards, IconChartPie, IconChess, IconChevronRight, IconCircles, IconSailboat } from '@tabler/icons-react'
+import { IconAbc, IconCards, IconChartPie, IconChess, IconChevronRight, IconCircles, IconSailboat } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
 import { Fila } from '../components/Fila'
 import { Pantalla } from '../components/Pantalla'
+import { Podio } from '../components/Podio'
 import { useLista } from '../lib/datos'
+import { tarjeta } from '../lib/estilos'
+import { contar } from '../lib/podio'
 import { useSesion } from '../lib/sesion'
-import type { JuegoTurnos } from '../lib/tipos'
+import { teToca } from '../juegos/pendiente'
 
 const juegos = [
+  { ruta: 'tutifruti', titulo: 'Tutifruti', detalle: 'Una letra, siete casilleros', Icono: IconAbc, color: 'bg-salvia-claro text-salvia' },
+  { ruta: 'memory', titulo: 'Memory', detalle: 'Contra reloj o juntos en un celu', Icono: IconCards, color: 'bg-rosa-claro text-rosa' },
+  { ruta: 'cuatro', titulo: '4 en raya', detalle: 'Cuatro seguidas y ganás', Icono: IconCircles, color: 'bg-salvia-claro text-salvia' },
+  { ruta: 'flota', titulo: 'Hundir la flota', detalle: 'Tocado… ¡y hundido!', Icono: IconSailboat, color: 'bg-rosa-claro text-rosa' },
+  { ruta: 'ajedrez', titulo: 'Ajedrez', detalle: 'Entre nosotros o contra la compu', Icono: IconChess, color: 'bg-salvia-claro text-salvia' },
   { ruta: 'ruleta', titulo: 'Ruleta de planes', detalle: 'Para cuando no sabemos qué hacer', Icono: IconChartPie, color: 'bg-rosa-claro text-rosa' },
-  { ruta: 'memory', titulo: 'Memory', detalle: 'Encontrá los pares, en cuatro niveles', Icono: IconCards, color: 'bg-salvia-claro text-salvia' },
-  { ruta: 'cuatro', titulo: '4 en raya', detalle: 'Cuatro seguidas y ganás', Icono: IconCircles, color: 'bg-rosa-claro text-rosa' },
-  { ruta: 'flota', titulo: 'Hundir la flota', detalle: 'Tocado… ¡y hundido!', Icono: IconSailboat, color: 'bg-salvia-claro text-salvia' },
-  { ruta: 'ajedrez', titulo: 'Ajedrez', detalle: 'Entre nosotros o contra la compu', Icono: IconChess, color: 'bg-rosa-claro text-rosa' },
 ]
 
 export function Juegos() {
   const { rol } = useSesion()
   const partidas = useLista('partidas')
-  // Muestra "Te toca" en los juegos donde la otra persona ya movió (o, en la flota, si te falta acomodar los barcos)
-  const teToca = (j: string) => {
-    const p = partidas.lista.find((q) => q.juego === (j as JuegoTurnos))
-    if (!p || p.ganador) return false
-    const e = p.estado as { fase?: string; flotas?: Record<string, unknown> } | null
-    return e?.fase === 'colocando' ? !e.flotas?.[rol] : p.turno === rol
+  const podio = useLista('podio')
+  const perfiles = useLista('perfiles')
+  const { total } = contar(podio.lista)
+  // "Te toca" en los juegos donde la última partida espera algo de vos
+  const pendiente = (j: string) => {
+    const p = partidas.lista.find((q) => q.juego === j)
+    return !!p && teToca(p, rol)
   }
 
   return (
     <Pantalla antetitulo="Para pasar el rato" titulo="Juegos">
+      <Link to="/juegos/podio" className={`${tarjeta} flex flex-col gap-2`} aria-label="Ver el podio y las estadísticas">
+        <div className="flex items-baseline justify-between">
+          <span className="font-titulo text-lg">El podio</span>
+          <span className="flex items-center text-xs text-suave">Estadísticas <IconChevronRight size={14} aria-hidden /></span>
+        </div>
+        {!podio.cargando && <Podio cuenta={total} perfiles={perfiles.lista} alto={90} />}
+        {!podio.cargando && !podio.lista.length && <p className="text-center text-xs text-suave">Todavía no hay partidas terminadas. ¡A jugar!</p>}
+      </Link>
       {juegos.map(({ ruta, titulo, detalle, Icono, color }) => (
         <Link key={ruta} to={`/juegos/${ruta}`}>
           <Fila
@@ -35,7 +48,7 @@ export function Juegos() {
             titulo={titulo}
             detalle={detalle}
             extra={
-              teToca(ruta) ? (
+              pendiente(ruta) ? (
                 <span className="rounded-full bg-rosa px-2.5 py-1 text-xs text-white">Te toca</span>
               ) : (
                 <IconChevronRight size={18} className="text-suave" aria-hidden />
