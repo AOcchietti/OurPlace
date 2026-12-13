@@ -141,8 +141,39 @@ export async function manejar(pedido: Request, env: (k: string) => string | unde
   const vapid: Vapid = { ...claves, sujeto: env('VAPID_SUBJECT') || pedido.headers.get('origin') || 'mailto:rincon@example.org' }
 
   // La app pide la clave pública para activar las notificaciones en un celular
-  const pedidoJson = (await pedido.json().catch(() => ({}))) as { accion?: string }
+  const pedidoJson = (await pedido.json().catch(() => ({}))) as { accion?: string; espera?: number }
   if (pedidoJson?.accion === 'clave') return json({ publica: vapid.publica })
+
+  // Notificación de prueba a los celulares de quien la pide (desde Ajustes), con lo que respondió cada servicio
+  if (pedidoJson?.accion === 'probar') {
+    const token = (pedido.headers.get('authorization') ?? '').replace(/^Bearer /i, '')
+    const u = await fetch(`${url}/auth/v1/user`, { headers: { apikey: secreta, Authorization: `Bearer ${token}` } })
+    const usuario = u.ok ? ((await u.json()) as { id?: string }) : null
+    if (!usuario?.id) return json({ error: 'Entrá a la app para probar las notificaciones.' }, 401)
+    const m = await fetch(`${url}/rest/v1/miembros?select=rol&user_id=eq.${usuario.id}`, { headers: cabeceras })
+    const [miembro] = ((await m.json()) ?? []) as { rol: string }[]
+    if (!miembro) return json({ error: 'Esta cuenta no es del rincón.' }, 403)
+    const s = await fetch(`${url}/rest/v1/suscripciones?select=endpoint,p256dh,auth,rol&rol=eq.${miembro.rol}`, { headers: cabeceras })
+    const celulares = (await s.json()) as Celular[]
+    if (!s.ok) return json({ error: celulares }, 500)
+    // Unos segundos para que dé tiempo a salir de la app y ver si llega de verdad
+    const espera = Math.min(Math.max(Number(pedidoJson.espera) || 0, 0), 20)
+    if (espera) await new Promise((listo) => setTimeout(listo, espera * 1000))
+    const resultados = []
+    for (const c of celulares) {
+      try {
+        const res = await enviarPush(c, JSON.stringify({ id: 'prueba', titulo: '🔔 Notificación de prueba', cuerpo: 'Si ves esto, las notificaciones andan 💕', ruta: '/ajustes' }), vapid)
+        const detalle = res.ok ? '' : (await res.text()).slice(0, 300)
+        if (res.status === 404 || res.status === 410) {
+          await fetch(`${url}/rest/v1/suscripciones?endpoint=eq.${encodeURIComponent(c.endpoint)}`, { method: 'DELETE', headers: cabeceras })
+        }
+        resultados.push({ servicio: new URL(c.endpoint).host, estado: res.status, detalle })
+      } catch (error) {
+        resultados.push({ servicio: new URL(c.endpoint).host, estado: 0, detalle: String(error) })
+      }
+    }
+    return json({ resultados })
+  }
 
   const r = await fetch(`${url}/rest/v1/rpc/tomar_avisos_pendientes`, { method: 'POST', headers: cabeceras, body: '{}' })
   const avisos = (await r.json()) as { id: string; para: string; titulo: string; cuerpo: string; ruta: string }[]
@@ -155,6 +186,7 @@ export async function manejar(pedido: Request, env: (k: string) => string | unde
   if (!s.ok) return json({ error: celulares }, 500)
 
   let enviados = 0
+  const fallidos: { servicio: string; estado: number; detalle: string }[] = []
   for (const a of avisos) {
     for (const c of celulares.filter((x) => x.rol === a.para)) {
       try {
@@ -165,14 +197,16 @@ export async function manejar(pedido: Request, env: (k: string) => string | unde
         } else if (res.ok) {
           enviados++
         } else {
-          console.error('No se pudo enviar', res.status, await res.text())
+          const detalle = (await res.text()).slice(0, 300)
+          fallidos.push({ servicio: new URL(c.endpoint).host, estado: res.status, detalle })
+          console.error('No se pudo enviar', res.status, detalle)
         }
       } catch (error) {
         console.error(error)
       }
     }
   }
-  return json({ enviados })
+  return json(fallidos.length ? { enviados, fallidos } : { enviados })
 }
 
 // En Supabase (Deno) arranca el servidor; en las pruebas con Node no

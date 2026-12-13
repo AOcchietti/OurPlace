@@ -1,5 +1,5 @@
 import { IconBell, IconCalendar, IconDeviceGamepad2, IconGift, IconMail, IconMessageCircle } from '@tabler/icons-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
 import { Contador } from '../components/Contador'
@@ -10,6 +10,7 @@ import { PreguntaHoy } from '../components/PreguntaHoy'
 import { config } from '../config'
 import { teToca } from '../juegos/pendiente'
 import { resumen, useChatSinLeer } from '../lib/chat'
+import { revisarPush } from '../lib/push'
 import { ordenarEventos, useLista } from '../lib/datos'
 import { aTexto, fechaLarga } from '../lib/fechas'
 import { JUEGOS } from '../lib/podio'
@@ -35,6 +36,8 @@ export function Inicio() {
   const partidas = useLista('partidas')
   const preguntas = useLista('preguntas')
   const [menu, setMenu] = useState(false)
+  // Que la suscripción a las notificaciones de este celular esté bien hecha y anotada
+  useEffect(() => void revisarPush(), [])
   const chat = useChatSinLeer()
   const sinLeer = avisos.lista.filter((a) => !a.leido && a.tipo !== 'mensaje').length // los del chat van aparte
   const mio = perfiles.lista.find((p) => p.rol === rol)

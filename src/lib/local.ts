@@ -238,6 +238,7 @@ export const datosLocales: Datos = {
   // Los avisos y las notificaciones necesitan Supabase
   avisos: async () => [] as Aviso[],
   marcarLeidos: async () => {},
+  borrarSuscripcion: async () => {},
   guardarSuscripcion: async () => {
     throw new Error('Las notificaciones funcionan cuando la app está conectada a Supabase.')
   },

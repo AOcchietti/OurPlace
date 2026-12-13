@@ -67,6 +67,7 @@ export type Datos = {
   responder(fecha: string, texto: string, rol: Rol): Promise<void>
   avisos(): Promise<Aviso[]>
   marcarLeidos(ids: string[]): Promise<void>
+  borrarSuscripcion(endpoint: string): Promise<void>
   guardarSuscripcion(s: Suscripcion): Promise<void>
   // Pide al servidor que mande las notificaciones pendientes al celular
   avisar(): void

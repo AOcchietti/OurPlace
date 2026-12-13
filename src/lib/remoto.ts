@@ -200,6 +200,7 @@ export function datosRemotos(db: SupabaseClient): Datos {
     marcarLeidos: async (ids) => {
       if (ids.length) await pedir(db.from('avisos').update({ leido_en: new Date().toISOString() }).in('id', ids))
     },
+    borrarSuscripcion: async (endpoint) => void (await pedir(db.from('suscripciones').delete().eq('endpoint', endpoint))),
     guardarSuscripcion: async (s) => void (await pedir(db.from('suscripciones').upsert(s))),
     avisar: () => {
       // Se agrupan los cambios seguidos en un solo pedido

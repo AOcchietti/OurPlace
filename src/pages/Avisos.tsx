@@ -1,11 +1,11 @@
-import { IconBell, IconBellOff, IconCalendar, IconChecks, IconDeviceGamepad2, IconGift, IconHeart, IconMail, IconMessageCircleHeart, IconPhoto, IconStar } from '@tabler/icons-react'
+import { IconBell, IconBellOff, IconBellRinging, IconCircleCheck, IconCircleX, IconCalendar, IconChecks, IconDeviceGamepad2, IconGift, IconHeart, IconMail, IconMessageCircleHeart, IconPhoto, IconStar } from '@tabler/icons-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Pantalla } from '../components/Pantalla'
 import { datos, useLista } from '../lib/datos'
 import { boton, botonSuave, tarjeta } from '../lib/estilos'
 import { festejar } from '../lib/festejo'
-import { activarPush, estadoPush, type EstadoPush } from '../lib/push'
+import { activarPush, estadoPush, explicarPrueba, probarPush, type EstadoPush, type ResultadoPrueba } from '../lib/push'
 import { supabase } from '../lib/supabase'
 import { haceCuanto } from '../lib/tiempo'
 import type { Aviso } from '../lib/tipos'
@@ -72,7 +72,8 @@ export function Avisos() {
   )
 }
 
-export function ActivarNotificaciones() {
+// En Ajustes (conPrueba): si ya están activadas, deja mandarse una de prueba y volver a activarlas
+export function ActivarNotificaciones({ conPrueba = false }: { conPrueba?: boolean }) {
   const [estado, setEstado] = useState<EstadoPush | null>(null)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -81,11 +82,11 @@ export function ActivarNotificaciones() {
     estadoPush().then(setEstado, () => setEstado('no-soportado'))
   }, [])
 
-  async function activar() {
+  async function activar(rehacer = false) {
     setError('')
     setOcupado(true)
     try {
-      await activarPush()
+      await activarPush(rehacer)
       setEstado('activo')
       festejar('corazones')
     } catch (e) {
@@ -96,7 +97,8 @@ export function ActivarNotificaciones() {
     }
   }
 
-  if (!supabase || !estado || estado === 'activo') return null
+  if (!supabase || !estado) return null
+  if (estado === 'activo') return conPrueba ? <PruebaNotificaciones rehacer={() => activar(true)} ocupado={ocupado} error={error} /> : null
   const textos: Record<Exclude<EstadoPush, 'activo'>, string> = {
     instalar: 'Para que te lleguen al celular, primero agregá la app a la pantalla de inicio (Compartir → Agregar a inicio) y abrila desde ahí.',
     'no-soportado': 'Este navegador no permite notificaciones.',
@@ -111,10 +113,69 @@ export function ActivarNotificaciones() {
       </p>
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
       {estado === 'inactivo' && (
-        <button className={`${boton} flex items-center justify-center gap-2`} onClick={activar} disabled={ocupado}>
+        <button className={`${boton} flex items-center justify-center gap-2`} onClick={() => activar()} disabled={ocupado}>
           <IconBell size={18} aria-hidden /> {ocupado ? 'Activando…' : 'Activar notificaciones'}
         </button>
       )}
+    </section>
+  )
+}
+
+function PruebaNotificaciones({ rehacer, ocupado, error }: { rehacer: () => void; ocupado: boolean; error: string }) {
+  const [enviando, setEnviando] = useState(false)
+  const [resultados, setResultados] = useState<ResultadoPrueba[] | null>(null)
+  const [problema, setProblema] = useState('')
+
+  async function probar() {
+    setEnviando(true)
+    setProblema('')
+    setResultados(null)
+    try {
+      setResultados(await probarPush(8))
+    } catch (e) {
+      setProblema((e as Error).message)
+    }
+    setEnviando(false)
+  }
+
+  const explicados = resultados?.map(explicarPrueba) ?? []
+  return (
+    <section className={`${tarjeta} flex flex-col gap-3`}>
+      <p className="flex items-start gap-2 text-sm">
+        <IconBellRinging size={18} className="shrink-0 text-rosa" aria-hidden /> Las notificaciones están activadas en este celular.
+      </p>
+      <button className={`${boton} flex items-center justify-center gap-2`} onClick={probar} disabled={enviando}>
+        <IconBell size={18} aria-hidden /> {enviando ? 'Mandando…' : 'Mandarme una de prueba'}
+      </button>
+      {enviando && (
+        <p className="text-sm text-suave" aria-live="polite">
+          Llega en unos 10 segundos. Salí de la app o bloqueá el celular para ver si aparece.
+        </p>
+      )}
+      {problema && <p role="alert" className="text-sm text-rosa">{problema}</p>}
+      {resultados && !resultados.length && (
+        <p role="alert" className="text-sm text-rosa">No hay ningún celular tuyo anotado para recibirlas. Tocá "Volver a activar".</p>
+      )}
+      {explicados.length > 0 && (
+        <ul className="flex flex-col gap-1.5 text-sm" aria-label="Resultado de la prueba">
+          {explicados.map((e, i) => (
+            <li key={i} className="flex items-start gap-2">
+              {e.bien ? <IconCircleCheck size={18} className="shrink-0 text-salvia" aria-hidden /> : <IconCircleX size={18} className="shrink-0 text-rosa" aria-hidden />}
+              {e.texto}
+            </li>
+          ))}
+        </ul>
+      )}
+      {explicados.length > 0 && explicados.every((e) => e.bien) && (
+        <p className="text-xs text-suave">
+          Si dice que la recibió pero no te apareció: en iPhone, Ajustes → Notificaciones → Rincón (que estén permitidas y sin
+          modo Concentración). En Android, que Chrome tenga permitidas las notificaciones de esta página.
+        </p>
+      )}
+      <button className={`${botonSuave} self-start`} onClick={rehacer} disabled={ocupado}>
+        {ocupado ? 'Activando…' : 'Volver a activar'}
+      </button>
+      {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
     </section>
   )
 }

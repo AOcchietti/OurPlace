@@ -79,6 +79,14 @@ Después, en cada celular: abrí la app **desde el ícono de la pantalla de inic
 campanita y tocá *Activar notificaciones*. En iPhone solo aparece con la app agregada a la
 pantalla de inicio.
 
+Para comprobar que llegan: *Ajustes → Notificaciones → Mandarme una de prueba*. Llega a los
+10 segundos (salí de la app o bloqueá el celular) y abajo dice qué respondió Apple o Google.
+Si algún celular quedó suscripto con otra clave, la app lo arregla sola al abrirse; si no,
+*Volver a activar*.
+
+Cada vez que cambia `supabase/functions/enviar-aviso/index.ts` hay que actualizarla en
+Supabase: *Edge Functions → enviar-aviso → Code*, pegar el archivo entero y *Deploy*.
+
 Al publicar en Vercel hay que cargar las variables del `.env.local` en *Environment Variables*.
 El plan gratis pausa el proyecto después de una semana sin uso; se reactiva desde la web.
 

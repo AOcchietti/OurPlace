@@ -80,7 +80,7 @@ export function Ajustes() {
       </Seccion>
 
       <Seccion titulo="Notificaciones">
-        <ActivarNotificaciones />
+        <ActivarNotificaciones conPrueba />
       </Seccion>
 
       {rol === 'autor' && <CartelAdmin />}
