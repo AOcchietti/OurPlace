@@ -52,6 +52,8 @@ function semilla(texto: string) {
   return h >>> 0
 }
 type Respuesta = { fecha: string; rol: Rol; texto: string }
+// En este celular el mensaje guarda a qué foto o audio apunta
+type MensajeGuardado = Omit<Mensaje, 'foto' | 'audio' | 'fotoBorrada'> & { fotoId?: string; audioId?: string }
 function preguntasDePrueba(): PreguntaDia[] {
   const respuestas = leer<Respuesta>('preguntas')
   const ahora = new Date()
@@ -188,12 +190,37 @@ export const datosLocales: Datos = {
   },
 
   mensajes: async (antesDe) => {
-    const todos = leer<Mensaje>('mensajes').filter((m) => !antesDe || m.creado < antesDe)
-    return todos.slice(-100)
+    const todos = leer<MensajeGuardado>('mensajes').filter((m) => !antesDe || m.creado < antesDe).slice(-100)
+    const fotos = todos.some((m) => m.fotoId) ? await listarFotos() : []
+    return Promise.all(todos.map(async ({ fotoId, audioId, ...m }): Promise<Mensaje> => {
+      const foto = fotoId ? fotos.find((f) => f.id === fotoId) : undefined
+      return {
+        ...m,
+        foto: foto && { id: foto.id, url: foto.url, mini: foto.mini },
+        fotoBorrada: !!fotoId && !foto,
+        audio: audioId ? (await enlaceAudio(audioId)) ?? undefined : undefined,
+      }
+    }))
   },
-  mandarMensaje: async (texto, rol) =>
-    guardar('mensajes', [...leer<Mensaje>('mensajes'), { id: id(), de: rol, texto: texto.trim(), creado: new Date().toISOString() }]),
-  borrarMensaje: async (x) => guardar('mensajes', leer<Mensaje>('mensajes').filter((m) => m.id !== x)),
+  mandarMensaje: async ({ texto, foto, audio }, rol) => {
+    const fotoId = foto ? await subirFoto(foto.grande, foto.mini) : undefined
+    if (fotoId) {
+      // Igual que en la de verdad: queda en la galería y en el álbum "Fotos del chat"
+      const albumes = leer<Album>('albumes')
+      const delChat = albumes.find((a) => a.nombre === 'Fotos del chat')
+      guardar('albumes', delChat
+        ? albumes.map((a) => (a === delChat ? { ...a, fotos: [fotoId, ...a.fotos] } : a))
+        : [...albumes, { id: id(), nombre: 'Fotos del chat', fotos: [fotoId], creado: new Date().toISOString() }])
+    }
+    const audioId = audio ? await guardarAudio(audio) : undefined
+    const nuevo: MensajeGuardado = { id: id(), de: rol, texto: texto.trim(), creado: new Date().toISOString(), fotoId, audioId }
+    guardar('mensajes', [...leer<MensajeGuardado>('mensajes'), nuevo])
+  },
+  borrarMensaje: async (x) => {
+    const m = leer<MensajeGuardado>('mensajes').find((y) => y.id === x)
+    if (m?.audioId) await borrarAudio(m.audioId)
+    guardar('mensajes', leer<MensajeGuardado>('mensajes').filter((y) => y.id !== x))
+  },
   lecturas: async () => leer<Lectura>('lecturas'),
   mirarChat: async (activo, rol) => {
     const ahora = new Date()

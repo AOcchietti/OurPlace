@@ -30,7 +30,8 @@ Para instalarla de verdad hay que publicarla (Vercel).
 2. **SQL Editor**: pegá y ejecutá (Run), de a uno y en este orden, los archivos de la
    carpeta `supabase/`: `esquema.sql`, `fotos.sql`, `cartas-y-records.sql`, `perfiles.sql`,
    `registro.sql`, `planes-juegos-y-avisos.sql`, `juegos-y-pregunta-del-dia.sql`,
-   `podio-memory-y-tutifruti.sql`, `albumes-ajustes-y-audios.sql` y `chat.sql`.
+   `podio-memory-y-tutifruti.sql`, `albumes-ajustes-y-audios.sql`, `chat.sql` y
+   `chat-fotos-y-audios.sql`.
 3. Opcional, pero recomendado: para que solo ella pueda crear la segunda cuenta, ejecutá
    esto con su mail entre las comillas:
 
@@ -98,7 +99,7 @@ El plan gratis pausa el proyecto después de una semana sin uso; se reactiva des
   juntos con cartel editable, pregunta del día, fondo de fotos, galería con álbumes,
   calendario con estrellas, comentarios y fotos de cada plan, cartas "Abrime cuando…" con
   audios, regalos por niveles, ruleta, buzón de avisos, sonidos, menú lateral con perfil
-  editable y ajustes, y chat privado con notificaciones.
+  editable y ajustes, y chat privado con fotos (quedan en la galería), audios y notificaciones.
 - Juegos (con podio y estadísticas): tutifruti, memory (contra reloj a distancia o con
   marcadores en un celu), 4 en raya, hundir la flota y ajedrez (con reloj y contra la compu).
   Las partidas en un mismo celular también suman al podio; las anuladas y las de la compu no.

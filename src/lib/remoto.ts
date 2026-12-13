@@ -28,6 +28,7 @@ type Fila = Omit<Regalo, 'abierto' | 'contenido' | 'codigo' | 'fecha'> & {
 const tablasReales: Partial<Record<Tabla, string[]>> = { preguntas: ['preguntas_del_dia'], podio: ['partidas', 'resultados'], albumes: ['albumes', 'album_fotos'], lecturas: ['chat_lecturas'] }
 
 const POR_TANDA = 100 // mensajes del chat que se traen de a una vez
+// Los audios se suben con el tipo limpio ("audio/mp4", sin ";codecs=...") para que Supabase los acepte
 const DURACION = 60 * 60 * 24 // segundos que vale cada enlace de foto
 const JPEG = { contentType: 'image/jpeg', cacheControl: '31536000' }
 
@@ -129,13 +130,59 @@ export function datosRemotos(db: SupabaseClient): Datos {
     responder: async (fecha, texto) => void (await pedir(db.rpc('responder_pregunta', { p_fecha: fecha, p_texto: texto }))),
 
     mensajes: async (antesDe) => {
-      let q = db.from('mensajes').select('id, de, texto, creado_en').order('creado_en', { ascending: false }).limit(POR_TANDA)
+      let q = db.from('mensajes').select('id, de, texto, creado_en, audio, foto, imagen:fotos(id, ruta, mini)')
+        .order('creado_en', { ascending: false }).limit(POR_TANDA)
       if (antesDe) q = q.lt('creado_en', antesDe)
-      const filas = ((await pedir(q)) ?? []) as { id: string; de: Rol; texto: string; creado_en: string }[]
-      return filas.reverse().map((m): Mensaje => ({ id: m.id, de: m.de, texto: m.texto, creado: m.creado_en }))
+      type Fila = {
+        id: string; de: Rol; texto: string; creado_en: string; audio: string | null; foto: string | null
+        imagen: { id: string; ruta: string; mini: string } | null
+      }
+      const filas = ((await pedir(q)) ?? []) as unknown as Fila[]
+      await Promise.all([
+        firmar(filas.flatMap((m) => (m.imagen ? [m.imagen.ruta, m.imagen.mini] : []))),
+        firmar(filas.flatMap((m) => (m.audio ? [m.audio] : [])), 'audios'),
+      ])
+      return filas.reverse().map((m): Mensaje => ({
+        id: m.id, de: m.de, texto: m.texto, creado: m.creado_en,
+        foto: m.imagen ? { id: m.imagen.id, url: enlaces.get(m.imagen.ruta)?.url ?? '', mini: enlaces.get(m.imagen.mini)?.url ?? '' } : undefined,
+        fotoBorrada: !m.imagen && !m.audio && !m.texto.trim(),
+        audio: m.audio ? enlaces.get(m.audio)?.url : undefined,
+      }))
     },
-    mandarMensaje: async (texto) => void (await pedir(db.from('mensajes').insert({ texto: texto.trim() }))),
-    borrarMensaje: async (x) => void (await pedir(db.from('mensajes').delete().eq('id', x))),
+    mandarMensaje: async ({ texto, foto, audio }) => {
+      const nombre = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+      if (foto) {
+        // Igual que en la galería: foto grande y miniatura; la base la guarda en la galería y manda el mensaje
+        const carpeta = db.storage.from('fotos')
+        const [ruta, mini] = [`${nombre}.jpg`, `${nombre}-mini.jpg`]
+        try {
+          await pedir(carpeta.upload(ruta, foto.grande, JPEG))
+          await pedir(carpeta.upload(mini, foto.mini, JPEG))
+          await pedir(db.rpc('mandar_foto', { p_ruta: ruta, p_mini: mini, p_texto: texto.trim() }))
+        } catch (error) {
+          await carpeta.remove([ruta, mini])
+          throw error
+        }
+        return
+      }
+      let ruta: string | null = null
+      if (audio) {
+        const tipo = audio.type.split(';')[0] || 'audio/mp4'
+        ruta = `chat/${nombre}.${tipo.includes('webm') ? 'webm' : tipo.includes('ogg') ? 'ogg' : 'm4a'}`
+        await pedir(db.storage.from('audios').upload(ruta, new Blob([audio], { type: tipo }), { contentType: tipo, cacheControl: '31536000' }))
+      }
+      try {
+        await pedir(db.from('mensajes').insert({ texto: texto.trim(), ...(ruta ? { audio: ruta } : {}) }))
+      } catch (error) {
+        if (ruta) await db.storage.from('audios').remove([ruta])
+        throw error
+      }
+    },
+    borrarMensaje: async (x) => {
+      const fila = (await pedir(db.from('mensajes').select('audio').eq('id', x).maybeSingle())) as { audio: string | null } | null
+      await pedir(db.from('mensajes').delete().eq('id', x))
+      if (fila?.audio) await db.storage.from('audios').remove([fila.audio]) // la foto queda en la galería
+    },
     lecturas: async () => {
       const filas = ((await pedir(db.from('chat_lecturas').select('rol, leido_hasta, mirando_hasta'))) ?? []) as {
         rol: Rol; leido_hasta: string; mirando_hasta: string | null
@@ -201,7 +248,7 @@ export function datosRemotos(db: SupabaseClient): Datos {
       if (audio) {
         const tipo = audio.type.split(';')[0] || 'audio/mp4'
         ruta = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${tipo.includes('webm') ? 'webm' : tipo.includes('ogg') ? 'ogg' : 'm4a'}`
-        await pedir(db.storage.from('audios').upload(ruta, audio, { contentType: tipo, cacheControl: '31536000' }))
+        await pedir(db.storage.from('audios').upload(ruta, new Blob([audio], { type: tipo }), { contentType: tipo, cacheControl: '31536000' }))
       }
       try {
         await pedir(db.from('cartas').insert({ ...c, audio: ruta ?? null }))

@@ -9,7 +9,7 @@ import { Pantalla } from '../components/Pantalla'
 import { PreguntaHoy } from '../components/PreguntaHoy'
 import { config } from '../config'
 import { teToca } from '../juegos/pendiente'
-import { useChatSinLeer } from '../lib/chat'
+import { resumen, useChatSinLeer } from '../lib/chat'
 import { ordenarEventos, useLista } from '../lib/datos'
 import { aTexto, fechaLarga } from '../lib/fechas'
 import { JUEGOS } from '../lib/podio'
@@ -85,7 +85,7 @@ export function Inicio() {
       {chat.cantidad > 0 && chat.ultimo && (
         <Link to="/chat">
           <Fila icono={<IconMessageCircle size={20} />} color="bg-rosa-claro text-rosa" titulo={`${nombreSuyo} te escribió`}
-            detalle={chat.ultimo.texto.length > 70 ? `${chat.ultimo.texto.slice(0, 70)}…` : chat.ultimo.texto}
+            detalle={resumen(chat.ultimo).length > 70 ? `${resumen(chat.ultimo).slice(0, 70)}…` : resumen(chat.ultimo)}
             extra={<span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-rosa px-1.5 text-xs text-white">{chat.cantidad}</span>} />
         </Link>
       )}

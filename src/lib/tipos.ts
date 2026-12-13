@@ -33,7 +33,16 @@ export type Partida = {
 }
 export type Aviso = { id: string; tipo: string; titulo: string; cuerpo: string; ruta: string; leido: boolean; creado: string }
 // Chat
-export type Mensaje = { id: string; de: Rol; texto: string; creado: string }
+export type Mensaje = {
+  id: string
+  de: Rol
+  texto: string
+  creado: string
+  foto?: { id: string; url: string; mini: string }
+  fotoBorrada?: boolean // era una foto, pero la borraron de la galería
+  audio?: string // enlace para escucharlo
+}
+export type NuevoMensaje = { texto: string; foto?: { grande: Blob; mini: Blob }; audio?: Blob }
 // Hasta cuándo leyó cada uno y si tiene el chat abierto ahora
 export type Lectura = { rol: Rol; leidoHasta: string; mirandoHasta?: string }
 export type Suscripcion = { endpoint: string; p256dh: string; auth: string }

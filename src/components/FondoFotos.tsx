@@ -111,6 +111,6 @@ export function FondoApp() {
     return delAlbum.length ? delAlbum : fotos.lista
   }, [pref.album, albumes.lista, fotos.lista])
   const adentroDeUnJuego = /^\/juegos\/(?!podio$)[^/]+/.test(pathname)
-  if (adentroDeUnJuego || pathname === '/galeria' || pref.fondo === 'nada') return null
+  if (adentroDeUnJuego || pathname === '/galeria' || pathname === '/chat' || pref.fondo === 'nada') return null
   return pref.fondo === 'foto' ? <FotoSola fotos={lista} intensidad={pref.intensidad} /> : <FondoFotos fotos={lista} intensidad={pref.intensidad} />
 }

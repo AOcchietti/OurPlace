@@ -1,5 +1,6 @@
 import { useLista } from './datos'
 import { useSesion } from './sesion'
+import type { Mensaje } from './tipos'
 
 // Mensajes del otro que todavía no leíste (para los numeritos del inicio y del menú)
 export function useChatSinLeer() {
@@ -29,4 +30,12 @@ export function diaDelChat(iso: string, ahora = new Date()): string {
   ayer.setDate(ahora.getDate() - 1)
   if (f.toDateString() === ayer.toDateString()) return 'Ayer'
   return f.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: f.getFullYear() === ahora.getFullYear() ? undefined : 'numeric' })
+}
+
+// Lo que se muestra de un mensaje en una línea (inicio, avisos)
+export function resumen(m: Mensaje): string {
+  const t = m.texto.trim()
+  if (m.foto || m.fotoBorrada) return t ? `📷 ${t}` : '📷 Foto'
+  if (m.audio) return t ? `🎤 ${t}` : '🎤 Audio'
+  return t
 }
