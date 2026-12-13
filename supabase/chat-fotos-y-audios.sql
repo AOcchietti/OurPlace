@@ -117,3 +117,23 @@ create policy "subir audios del chat" on storage.objects for insert to authentic
   with check (bucket_id = 'audios' and name like 'chat/%' and privado.es_miembro());
 create policy "borrar audios del chat" on storage.objects for delete to authenticated
   using (bucket_id = 'audios' and name like 'chat/%' and privado.es_miembro());
+
+-- ============ Arreglo: notificación de la pregunta del día ============
+-- Si uno de los dos abría la app justo a la hora de la pregunta, el aviso quedaba en el buzón
+-- pero al celular del otro no le llegaba. Ahora el reloj de cada 5 minutos lo manda igual.
+-- (Es la misma función que está en juegos-y-pregunta-del-dia.sql.)
+create or replace function privado.pregunta_del_dia() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_url text := nullif(trim((select valor from privado.ajustes where clave = 'url_proyecto')), '');
+  v_nuevas int;
+begin
+  perform privado.preparar_dia(privado.hoy());
+  v_nuevas := privado.avisar_preguntas();
+  -- También si la app ya dejó el aviso (alguien la abrió justo a esa hora) y todavía no salió al celular
+  if (v_nuevas > 0 or exists (select 1 from public.avisos where tipo = 'pregunta' and enviado_en is null and creado_en > now() - interval '1 day'))
+     and v_url is not null then
+    perform net.http_post(url := rtrim(v_url, '/') || '/functions/v1/enviar-aviso', body := '{}'::jsonb);
+  end if;
+end $$;
+revoke execute on function privado.pregunta_del_dia() from public;

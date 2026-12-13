@@ -49,6 +49,14 @@ Para instalarla de verdad hay que publicarla (Vercel).
 hay que ejecutarlo en el SQL Editor. Todos menos `esquema.sql` y `fotos.sql` se pueden
 volver a ejecutar sin problema si no te acordás si ya lo hiciste.
 
+## Probar con otro celular antes de dársela
+Para probar todo con dos celulares sin usar la cuenta de ella, en `supabase/prueba/`:
+1. En `1-preparar-prueba.sql` cambiá el mail de prueba (la línea con la flecha) y corrélo en el
+   SQL Editor. Desde el otro celular, creá la cuenta con ese mail y probá todo lo que quieras.
+2. Al terminar, corré `2-limpiar-prueba.sql`: borra la cuenta de prueba y todo lo que se hizo
+   en la prueba, vuelve a cerrar los regalos y cartas que se hayan abierto, y deja el cartel y
+   el mail de ella como estaban. Lo que ya tenías preparado no se toca.
+
 ## Pregunta del día
 Sale una por día a una hora al azar entre las 10 y las 22 (hora de España) y arranca cuando
 están las dos cuentas. La respuesta del otro se ve recién cuando respondés la tuya.

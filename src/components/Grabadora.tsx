@@ -5,7 +5,8 @@ import { sonar } from '../lib/sonidos'
 
 const MAXIMO = 5 * 60 // segundos
 // El iPhone graba en mp4 (AAC); Chrome y Android en webm (Opus). Se usa el primero que ande.
-const formatos = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
+// Primero AAC: se escucha en cualquier celular (también en iPhone)
+const formatos = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
 
 // Grabar con el micrófono. "terminar" devuelve el audio; "cancelar" lo descarta.
 export function useGrabacion(maximo = MAXIMO) {

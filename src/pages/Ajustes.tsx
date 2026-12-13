@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Pantalla } from '../components/Pantalla'
 import { config } from '../config'
@@ -104,10 +104,15 @@ export function Ajustes() {
 function CartelAdmin() {
   const { cartel, cargando } = useCartel()
   const conf = useLista('configuracion')
-  const [borrador, setBorrador] = useState<Cartel>(cartel)
+  const [borrador, ponerBorrador] = useState<Cartel>(cartel)
   const [listo, setListo] = useState('')
+  const tocado = useRef(false) // si ya cambiaste algo, que no lo pise lo que llega de la base
+  const setBorrador = (c: Cartel) => {
+    tocado.current = true
+    ponerBorrador(c)
+  }
   useEffect(() => {
-    if (!cargando) setBorrador(cartel)
+    if (!cargando && !tocado.current) ponerBorrador(cartel)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cargando])
 
