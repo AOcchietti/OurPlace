@@ -97,3 +97,8 @@ body {
   .paneo { animation: paneo 14s ease-in-out infinite alternate; }
   .paneo.fundido { animation: fundido 1.8s ease both, paneo 14s ease-in-out infinite alternate; }
 }
+
+/* Texto que queda directo sobre el fondo de fotos: un halo del color del fondo para que se lea */
+.legible {
+  text-shadow: 0 0 1px var(--color-fondo), 0 0 4px var(--color-fondo), 0 0 8px var(--color-fondo), 0 0 14px var(--color-fondo), 0 0 24px var(--color-fondo);
+}

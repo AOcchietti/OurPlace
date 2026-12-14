@@ -27,7 +27,7 @@ export function Planes() {
       {/* La clave reinicia la ruleta si cambia la lista */}
       {!cargando && <Ruleta key={lista.map((p) => p.id + p.texto).join()} planes={lista} />}
 
-      <h2 className="font-titulo text-lg">Nuestros planes</h2>
+      <h2 className="legible font-titulo text-lg">Nuestros planes</h2>
       <ul className={`${tarjeta} flex flex-col gap-1 empty:hidden`}>
         {lista.map((p) => (
           <li key={p.id} className="flex items-center gap-1">

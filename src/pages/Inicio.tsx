@@ -16,6 +16,7 @@ import { aTexto, fechaLarga } from '../lib/fechas'
 import { JUEGOS } from '../lib/podio'
 import { useSesion } from '../lib/sesion'
 import { supabase } from '../lib/supabase'
+import { usePerfiles } from '../lib/perfiles'
 
 function saludo() {
   const h = new Date().getHours()
@@ -31,7 +32,7 @@ export function Inicio() {
   const eventos = useLista('eventos')
   const regalos = useLista('regalos')
   const cartas = useLista('cartas')
-  const perfiles = useLista('perfiles')
+  const perfiles = usePerfiles()
   const avisos = useLista('avisos')
   const partidas = useLista('partidas')
   const preguntas = useLista('preguntas')

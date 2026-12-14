@@ -32,8 +32,8 @@ export function Regalos() {
       {niveles.map(({ id, nombre, detalle, Icono, color }) => {
         const suyos = lista.filter((r) => r.nivel === id)
         return (
-          <section key={id} className="flex flex-col gap-2">
-            <div className="mt-2 flex items-center gap-3">
+          <section key={id} className="flex flex-col gap-2 rounded-3xl border border-borde bg-fondo/85 p-3 shadow-sm backdrop-blur-md">
+            <div className="flex items-center gap-3">
               <span className={`flex size-9 items-center justify-center rounded-full ${color}`}>
                 <Icono size={18} aria-hidden />
               </span>

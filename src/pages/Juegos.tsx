@@ -8,6 +8,7 @@ import { tarjeta } from '../lib/estilos'
 import { contar } from '../lib/podio'
 import { useSesion } from '../lib/sesion'
 import { teToca } from '../juegos/pendiente'
+import { usePerfiles } from '../lib/perfiles'
 
 const juegos = [
   { ruta: 'tutifruti', titulo: 'Tutifruti', detalle: 'Una letra, siete casilleros', Icono: IconAbc, color: 'bg-salvia-claro text-salvia' },
@@ -22,7 +23,7 @@ export function Juegos() {
   const { rol } = useSesion()
   const partidas = useLista('partidas')
   const podio = useLista('podio')
-  const perfiles = useLista('perfiles')
+  const perfiles = usePerfiles()
   const { total } = contar(podio.lista)
   // "Te toca" en los juegos donde la última partida espera algo de vos
   const pendiente = (j: string) => {

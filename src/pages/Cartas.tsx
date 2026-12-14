@@ -45,12 +45,12 @@ export function Cartas() {
       <CambiarRol />
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
       {soyAutor && <Escribir hacer={hacer} />}
-      {!cargando && !lista.length && <p className="text-sm text-suave">Todavía no hay cartas.</p>}
+      {!cargando && !lista.length && <p className="legible text-sm text-suave">Todavía no hay cartas.</p>}
 
       {grupos.map(({ titulo, cartas }) =>
         cartas.length ? (
           <section key={titulo} className="flex flex-col gap-2">
-            {titulo && <h2 className="mt-2 font-titulo text-lg">{titulo}</h2>}
+            {titulo && <h2 className="legible mt-2 font-titulo text-lg">{titulo}</h2>}
             {cartas.map((c) => (
               <div key={c.id} className="flex items-center gap-3 rounded-2xl border border-borde bg-white">
                 <button onClick={() => abrir(c)} className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left">

@@ -5,7 +5,8 @@ import { config } from '../config'
 import { useCartel } from '../lib/cartel'
 import { datos, useLista } from '../lib/datos'
 import { boton, botonSuave, campo, tarjeta } from '../lib/estilos'
-import { cambiarPreferencias, usePreferencias, type EstiloFondo, type Intensidad } from '../lib/preferencias'
+import { COLORES_CHAT, FONDOS_CHAT, fondoDelChat } from '../lib/estiloChat'
+import { cambiarPreferencias, usePreferencias, type ColorChat, type EstiloFondo, type FondoChat, type Intensidad } from '../lib/preferencias'
 import { useSesion } from '../lib/sesion'
 import { sonar } from '../lib/sonidos'
 import { supabase } from '../lib/supabase'
@@ -59,6 +60,8 @@ export function Ajustes() {
         {pref.sonido && <button type="button" className={botonSuave} onClick={() => sonar('exito')}>Probar</button>}
         <p className="text-xs text-suave">En el iPhone, con el botón de silencio activado no suena nada.</p>
       </Seccion>
+
+      <EstiloDelChat />
 
       <Seccion titulo="Fondo de fotos">
         <Opciones<EstiloFondo> etiqueta="Estilo" valor={pref.fondo} elegir={(fondo) => cambiarPreferencias({ fondo })}
@@ -182,5 +185,76 @@ function CambiarClave() {
       {aviso && <p role="alert" className={`text-sm ${aviso.bien ? 'text-salvia' : 'text-rosa'}`}>{aviso.texto}</p>}
       <button className={boton}>Cambiar</button>
     </form>
+  )
+}
+
+// Chat: apodo para el otro, color de tus mensajes y fondo (todo queda en este celular)
+function EstiloDelChat() {
+  const { rol } = useSesion()
+  const pref = usePreferencias()
+  const perfiles = useLista('perfiles')
+  const fotos = useLista('fotos')
+  const suNombre = perfiles.lista.find((p) => p.rol !== rol)?.nombre ?? (rol === 'autor' ? 'ella' : 'él')
+  const [apodo, setApodo] = useState(pref.apodo)
+  const [guardado, setGuardado] = useState(false)
+  const foto = fotos.lista.find((f) => f.id === pref.chatFoto)
+  const color = COLORES_CHAT[pref.chatColor]?.fondo ?? COLORES_CHAT.rosa.fondo
+
+  function guardarApodo(e: FormEvent) {
+    e.preventDefault()
+    cambiarPreferencias({ apodo: apodo.trim().slice(0, 30) })
+    setGuardado(true)
+    setTimeout(() => setGuardado(false), 2000)
+  }
+
+  return (
+    <Seccion titulo="Chat">
+      <form onSubmit={guardarApodo} className="flex flex-col gap-1.5">
+        <label htmlFor="apodo" className="text-sm text-suave">Cómo le decís a {suNombre}</label>
+        <div className="flex gap-2">
+          <input id="apodo" className={`${campo} min-w-0 flex-1`} value={apodo} maxLength={30} placeholder={suNombre}
+            onChange={(e) => setApodo(e.target.value)} />
+          <button className={botonSuave} disabled={apodo.trim() === pref.apodo}>{guardado ? '¡Listo!' : 'Guardar'}</button>
+        </div>
+        <span className="text-xs text-suave">Ese nombre es el que vas a ver en toda la app. Vacío: su nombre de siempre.</span>
+      </form>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm text-suave">Color de tus mensajes</span>
+        <div role="radiogroup" aria-label="Color de tus mensajes" className="flex flex-wrap gap-2">
+          {(Object.keys(COLORES_CHAT) as ColorChat[]).map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={pref.chatColor === c} aria-label={COLORES_CHAT[c].nombre}
+              onClick={() => cambiarPreferencias({ chatColor: c })}
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${pref.chatColor === c ? 'border-tinta bg-white' : 'border-borde bg-white/60'}`}>
+              <span className="size-4 rounded-full" style={{ backgroundColor: COLORES_CHAT[c].fondo }} aria-hidden />
+              {COLORES_CHAT[c].nombre}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <Opciones<FondoChat> etiqueta="Fondo del chat" valor={pref.chatFondo} elegir={(chatFondo) => cambiarPreferencias({ chatFondo })}
+        opciones={FONDOS_CHAT.map((f) => ({ valor: f.id, texto: f.nombre }))} />
+      {pref.chatFondo === 'foto' && (
+        fotos.lista.length ? (
+          <div role="radiogroup" aria-label="Foto del fondo del chat" className="flex gap-2 overflow-x-auto pb-1">
+            {fotos.lista.slice(0, 40).map((f, i) => (
+              <button key={f.id} type="button" role="radio" aria-checked={pref.chatFoto === f.id} aria-label={`Foto ${i + 1}`}
+                onClick={() => cambiarPreferencias({ chatFoto: f.id })}
+                className={`shrink-0 overflow-hidden rounded-xl border-2 ${pref.chatFoto === f.id ? 'border-rosa' : 'border-transparent'}`}>
+                <img src={f.mini} alt="" className="size-16 object-cover" loading="lazy" />
+              </button>
+            ))}
+          </div>
+        ) : <p className="text-sm text-suave">Primero subí alguna foto a la galería.</p>
+      )}
+
+      {/* Así se ve */}
+      <div className="flex flex-col gap-1.5 rounded-2xl border border-borde p-3" style={fondoDelChat(pref.chatFondo, foto?.url)} aria-label="Así se ve el chat">
+        <span className="max-w-[75%] self-start rounded-2xl rounded-bl-md border border-borde bg-white px-3 py-1.5 text-sm">¿Me extrañaste?</span>
+        <span className="max-w-[75%] self-end rounded-2xl rounded-br-md px-3 py-1.5 text-sm text-white" style={{ backgroundColor: color }}>Todo el día 💕</span>
+      </div>
+      <p className="text-xs text-suave">Esto se guarda solo en este celular: cada uno arma el suyo.</p>
+    </Seccion>
   )
 }

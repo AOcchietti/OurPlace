@@ -12,13 +12,13 @@ export function Pantalla({ antetitulo, titulo, volver, extra, children }: {
   return (
     <main className="mx-auto flex max-w-md flex-col gap-3 px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+6rem)]">
       {volver && (
-        <Link to={volver.a} className="-mb-1 flex items-center gap-0.5 self-start text-sm text-rosa">
+        <Link to={volver.a} className="legible -mb-1 flex items-center gap-0.5 self-start text-sm text-rosa">
           <IconChevronLeft size={16} aria-hidden />
           {volver.texto}
         </Link>
       )}
       <header className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
+        <div className="legible min-w-0">
           <p className="text-sm text-suave">{antetitulo}</p>
           <h1 className="font-titulo text-2xl">{titulo}</h1>
         </div>

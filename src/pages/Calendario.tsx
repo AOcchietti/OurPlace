@@ -118,8 +118,8 @@ export function Calendario() {
         </div>
       </section>
 
-      <h2 className="font-titulo text-lg">{fechaLarga(elegido)}</h2>
-      {delDia.length ? lista(delDia) : <p className="text-sm text-suave">No hay planes este día.</p>}
+      <h2 className="legible font-titulo text-lg">{fechaLarga(elegido)}</h2>
+      {delDia.length ? lista(delDia) : <p className="legible text-sm text-suave">No hay planes este día.</p>}
 
       <form onSubmit={enviar} className={`${tarjeta} flex flex-col gap-2`}>
         <input className={campo} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Cena juntos" aria-label="Qué van a hacer" maxLength={80} />
@@ -135,7 +135,7 @@ export function Calendario() {
 
       {proximos.length > 0 && (
         <>
-          <h2 className="font-titulo text-lg">Próximos</h2>
+          <h2 className="legible font-titulo text-lg">Próximos</h2>
           {lista(proximos)}
         </>
       )}

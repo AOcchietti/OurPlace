@@ -4,6 +4,7 @@ import { useLista } from '../lib/datos'
 import { tarjeta } from '../lib/estilos'
 import { contar, JUEGOS, lider, type Cuenta } from '../lib/podio'
 import type { Rol } from '../lib/tipos'
+import { usePerfiles } from '../lib/perfiles'
 
 // Frase según cómo viene la cosa
 function frase(c: Cuenta, nombre: (r: Rol) => string) {
@@ -19,7 +20,7 @@ function frase(c: Cuenta, nombre: (r: Rol) => string) {
 
 export function Estadisticas() {
   const podio = useLista('podio')
-  const perfiles = useLista('perfiles')
+  const perfiles = usePerfiles()
   const nombre = (r: Rol) => perfiles.lista.find((p) => p.rol === r)?.nombre ?? (r === 'autor' ? 'Jugador 1' : 'Jugador 2')
   const { total, porJuego, partidas, racha } = contar(podio.lista)
   const juntos = podio.lista.filter((g) => g.juntos).length

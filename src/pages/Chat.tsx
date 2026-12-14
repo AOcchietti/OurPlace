@@ -5,10 +5,13 @@ import { Avatar } from '../components/Avatar'
 import { useGrabacion } from '../components/Grabadora'
 import { diaDelChat, hora, soloEmojis } from '../lib/chat'
 import { datos, useLista } from '../lib/datos'
+import { COLORES_CHAT, fondoDelChat } from '../lib/estiloChat'
 import { reducir } from '../lib/imagen'
+import { usePreferencias } from '../lib/preferencias'
 import { sonar } from '../lib/sonidos'
 import { useSesion } from '../lib/sesion'
 import type { Mensaje } from '../lib/tipos'
+import { usePerfiles } from '../lib/perfiles'
 
 // Alto real de la pantalla: en el celular se achica cuando aparece el teclado
 function usePantallaVisible() {
@@ -46,7 +49,7 @@ function AudioChat({ src, mio }: { src: string; mio: boolean }) {
           if (a) void (a.paused ? a.play() : a.pause())
         }}
         aria-label={sonando ? 'Pausar el audio' : 'Escuchar el audio'}
-        className={`flex size-9 shrink-0 items-center justify-center rounded-full ${mio ? 'bg-white text-rosa' : 'bg-rosa text-white'}`}
+        className={`flex size-9 shrink-0 items-center justify-center rounded-full ${mio ? 'bg-white text-(--color-mio)' : 'bg-rosa text-white'}`}
       >
         {sonando ? <IconPlayerPauseFilled size={16} /> : <IconPlayerPlayFilled size={16} />}
       </button>
@@ -73,7 +76,7 @@ export function Chat() {
   const { rol } = useSesion()
   const recientes = useLista('mensajes')
   const lecturas = useLista('lecturas')
-  const perfiles = useLista('perfiles')
+  const perfiles = usePerfiles()
   const suyo = perfiles.lista.find((p) => p.rol !== rol)
   const nombre = suyo?.nombre ?? 'tu pareja'
   const [viejos, setViejos] = useState<Mensaje[]>([])
@@ -85,6 +88,9 @@ export function Chat() {
   const [fotos, setFotos] = useState<{ archivo: File; vista: string }[]>([])
   const [abierta, setAbierta] = useState<string | null>(null) // foto en grande
   const grabacion = useGrabacion()
+  const prefs = usePreferencias()
+  const galeria = useLista('fotos')
+  const fotoDeFondo = prefs.chatFondo === 'foto' ? galeria.lista.find((f) => f.id === prefs.chatFoto)?.url : undefined
   const [ahora, setAhora] = useState(() => Date.now())
   const caja = useRef<HTMLDivElement>(null)
   const campo = useRef<HTMLTextAreaElement>(null)
@@ -229,7 +235,10 @@ export function Chat() {
   return (
     <div
       className="fixed inset-x-0 top-0 z-10 mx-auto flex max-w-md flex-col"
-      style={{ height: vista ? `${vista.alto}px` : '100dvh', transform: vista ? `translateY(${vista.arriba}px)` : undefined }}
+      style={{
+        height: vista ? `${vista.alto}px` : '100dvh', transform: vista ? `translateY(${vista.arriba}px)` : undefined,
+        ...fondoDelChat(prefs.chatFondo, fotoDeFondo), ['--color-mio' as string]: COLORES_CHAT[prefs.chatColor]?.fondo ?? COLORES_CHAT.rosa.fondo,
+      }}
     >
       <header className="flex items-center gap-3 border-b border-borde bg-fondo/90 px-2 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 backdrop-blur">
         <Link to="/" className="p-2 text-rosa" aria-label="Volver al inicio"><IconChevronLeft size={22} /></Link>
@@ -281,8 +290,8 @@ export function Chat() {
                   onClick={() => setElegido(elegido === m.id ? null : m.id)}
                   className={`max-w-[80%] text-left break-words whitespace-pre-wrap ${
                     grande ? 'px-1 text-4xl leading-tight'
-                      : m.foto ? `overflow-hidden rounded-2xl p-1 shadow-sm ${mio ? 'rounded-br-md bg-rosa text-white' : 'rounded-bl-md border border-borde bg-white'}`
-                        : mio ? 'rounded-2xl rounded-br-md bg-rosa px-3 py-2 text-white shadow-sm'
+                      : m.foto ? `overflow-hidden rounded-2xl p-1 shadow-sm ${mio ? 'rounded-br-md bg-(--color-mio) text-white' : 'rounded-bl-md border border-borde bg-white'}`
+                        : mio ? 'rounded-2xl rounded-br-md bg-(--color-mio) px-3 py-2 text-white shadow-sm'
                           : 'rounded-2xl rounded-bl-md border border-borde bg-white px-3 py-2 shadow-sm'
                   }`}
                 >
@@ -339,7 +348,7 @@ export function Chat() {
           <span className="flex flex-1 items-center gap-2 text-rosa" aria-live="polite">
             <span className="latir size-2.5 rounded-full bg-rosa" aria-hidden /> Grabando {grabacion.mmss}
           </span>
-          <button type="button" onClick={grabacion.terminar} className="flex size-11 items-center justify-center rounded-full bg-rosa text-white" aria-label="Mandar el audio">
+          <button type="button" onClick={grabacion.terminar} className="flex size-11 items-center justify-center rounded-full bg-(--color-mio) text-white" aria-label="Mandar el audio">
             <IconSend2 size={20} />
           </button>
         </div>
@@ -381,13 +390,13 @@ export function Chat() {
               type="submit"
               disabled={(!texto.trim() && !fotos.length) || enviando}
               onPointerDown={(e) => e.preventDefault()} // así no se cierra el teclado al mandar
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-rosa text-white disabled:opacity-50"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-(--color-mio) text-white disabled:opacity-50"
               aria-label="Mandar"
             >
               <IconSend2 size={20} />
             </button>
           ) : (
-            <button type="button" onClick={grabar} disabled={enviando} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-rosa text-white disabled:opacity-50" aria-label="Grabar un audio">
+            <button type="button" onClick={grabar} disabled={enviando} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-(--color-mio) text-white disabled:opacity-50" aria-label="Grabar un audio">
               <IconMicrophone size={20} />
             </button>
           )}

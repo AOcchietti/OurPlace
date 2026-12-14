@@ -49,6 +49,17 @@ Para instalarla de verdad hay que publicarla (Vercel).
 hay que ejecutarlo en el SQL Editor. Todos menos `esquema.sql` y `fotos.sql` se pueden
 volver a ejecutar sin problema si no te acordás si ya lo hiciste.
 
+## Limpieza automática
+`supabase/limpieza-automatica.sql` (correlo una vez) programa una limpieza para todas las
+noches: borra las notificaciones de más de una semana y las preguntas del día de más de una
+semana que no respondieron los dos (las respondidas quedan en el historial).
+
+## Antes de regalarla
+Corré `supabase/dejar-listo-para-regalar.sql`: borra las cuentas de prueba, el chat, las
+notificaciones, las partidas, el podio y las preguntas, y vuelve a cerrar regalos y cartas.
+No toca regalos, cartas, planes, calendario ni galería: eso revisalo desde la app y borrá lo
+que haya sido de prueba. Abajo te dice con qué mail se va a poder registrar ella.
+
 ## Probar con otro celular antes de dársela
 Para probar todo con dos celulares sin usar la cuenta de ella, en `supabase/prueba/`:
 1. En `1-preparar-prueba.sql` cambiá el mail de prueba (la línea con la flecha) y corrélo en el

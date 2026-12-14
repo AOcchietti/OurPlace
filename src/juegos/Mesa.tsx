@@ -8,6 +8,7 @@ import { sonar } from '../lib/sonidos'
 import { useSesion } from '../lib/sesion'
 import type { Resultado, Rol } from '../lib/tipos'
 import { otro, type DefJuego, type Jugada, type Modo, type ModoLocal } from './tipos'
+import { usePerfiles } from '../lib/perfiles'
 
 const titulos: Record<Modo, string> = { distancia: 'A distancia', mismo: 'En este celu', compu: 'Contra la compu' }
 
@@ -37,7 +38,7 @@ type Local<E> = Jugada<E> & { creada?: number }
 export function Mesa<E>({ def }: { def: DefJuego<E> }) {
   const { rol } = useSesion()
   const partidas = useLista('partidas')
-  const perfiles = useLista('perfiles')
+  const perfiles = usePerfiles()
   const suyo = perfiles.lista.find((p) => p.rol !== rol)
   const mio = perfiles.lista.find((p) => p.rol === rol)
   const nombreSuyo = suyo?.nombre ?? 'tu pareja'

@@ -3,14 +3,14 @@ import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useChatSinLeer } from '../lib/chat'
-import { useLista } from '../lib/datos'
 import { useSesion } from '../lib/sesion'
 import { Avatar } from './Avatar'
+import { usePerfiles } from '../lib/perfiles'
 
 // Panel que sale desde la derecha al tocar las fotos de perfil del inicio
 export function MenuLateral({ abierto, cerrar }: { abierto: boolean; cerrar: () => void }) {
   const { rol, salir } = useSesion()
-  const perfiles = useLista('perfiles')
+  const perfiles = usePerfiles()
   const mio = perfiles.lista.find((p) => p.rol === rol)
   const suyo = perfiles.lista.find((p) => p.rol !== rol)
   const chat = useChatSinLeer()

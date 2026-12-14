@@ -10,6 +10,7 @@ import { boton, campo, tarjeta } from '../lib/estilos'
 import { festejar } from '../lib/festejo'
 import { aTexto, diasHasta, fechaLarga } from '../lib/fechas'
 import { useSesion } from '../lib/sesion'
+import { usePerfiles } from '../lib/perfiles'
 
 const opiniones = ['', 'Mmm… se puede mejorar', 'Estuvo bien', 'Muy lindo', '¡Re lindo!', '¡Inolvidable!']
 
@@ -19,7 +20,7 @@ export function Evento() {
   const eventos = useLista('eventos')
   const valoraciones = useLista('valoraciones')
   const fotos = useLista('fotos')
-  const perfiles = useLista('perfiles')
+  const perfiles = usePerfiles()
   const ev = eventos.lista.find((e) => e.id === id)
   const mia = valoraciones.lista.find((v) => v.eventoId === id && v.rol === rol)
   const suya = valoraciones.lista.find((v) => v.eventoId === id && v.rol !== rol)
