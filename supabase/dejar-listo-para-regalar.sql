@@ -56,3 +56,15 @@ begin
   v_mail := (select valor from privado.ajustes where clave = 'mail_de_ella');
   raise notice 'Listo para regalar. Ella se va a poder registrar con: %  (si no es su mail, cambialo antes de dárselo)', coalesce(nullif(v_mail, ''), '(cualquier mail: no hay ninguno guardado)');
 end $$;
+
+-- Cómo quedó: lo muestra abajo, en "Results" (el SQL Editor de Supabase no muestra los mensajes de arriba).
+-- Tiene que dar: cuentas 1, quienes "autor", se_registra_con = el mail de ella, y el resto en 0.
+select
+  (select count(*) from auth.users) as cuentas,
+  (select string_agg(rol, ', ') from public.miembros) as quienes,
+  (select valor from privado.ajustes where clave = 'mail_de_ella') as se_registra_con,
+  (select count(*) from public.mensajes) as mensajes,
+  (select count(*) from public.avisos) as notificaciones,
+  (select count(*) from public.partidas) + (select count(*) from public.resultados) as partidas,
+  (select count(*) from public.preguntas_del_dia) as preguntas,
+  (select count(*) from public.regalos where abierto_en is not null) as regalos_abiertos;
