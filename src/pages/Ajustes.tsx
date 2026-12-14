@@ -93,6 +93,10 @@ export function Ajustes() {
         </Seccion>
       )}
 
+      <Seccion titulo="Este celular">
+        <BorrarPartidasGuardadas />
+      </Seccion>
+
       <Seccion titulo="Cuenta">
         {supabase && <CambiarClave />}
         {salir && <button type="button" className={botonSuave} onClick={() => confirm('¿Cerrar sesión en este celular?') && salir()}>Cerrar sesión</button>}
@@ -256,5 +260,23 @@ function EstiloDelChat() {
       </div>
       <p className="text-xs text-suave">Esto se guarda solo en este celular: cada uno arma el suyo.</p>
     </Seccion>
+  )
+}
+
+// Las partidas "En este celu" y "Contra la compu" se guardan en el celular, no en Supabase
+function BorrarPartidasGuardadas() {
+  const [listo, setListo] = useState('')
+  function borrar() {
+    if (!confirm('¿Borrar las partidas guardadas en este celular? (las de "En este celu" y "Contra la compu")')) return
+    const claves = Object.keys(localStorage).filter((k) => /^rincon\.(mesa|memory|tuti)\./.test(k) || k === 'rincon.preguntas-vistas')
+    claves.forEach((k) => localStorage.removeItem(k))
+    setListo(claves.length ? 'Listo, quedó limpio.' : 'No había nada guardado.')
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="text-sm text-suave">Las partidas en un solo celular y contra la compu se guardan acá, no en la base de datos.</p>
+      <button type="button" className={`${botonSuave} self-start`} onClick={borrar}>Borrar partidas guardadas en este celular</button>
+      {listo && <p className="text-sm text-salvia" role="status">{listo}</p>}
+    </div>
   )
 }
