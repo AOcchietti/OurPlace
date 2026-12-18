@@ -10,15 +10,16 @@ async function pedir<T>(consulta: PromiseLike<{ data: T; error: unknown }>): Pro
   const { data, error } = await consulta
   if (error) {
     console.error(error)
-    // Tabla o función que no existe: falta ejecutar algún archivo SQL
-    if (['PGRST205', 'PGRST202', '42P01', '42883', '42703', 'PGRST204'].includes((error as { code?: string }).code ?? '')) throw new Error(FALTA)
+    // Tabla o función que no existe, o permiso que todavía no se dio: falta ejecutar algún archivo SQL
+    if (['PGRST205', 'PGRST202', '42P01', '42883', '42703', 'PGRST204', '42501'].includes((error as { code?: string }).code ?? '')) throw new Error(FALTA)
     throw new Error(FALLO)
   }
   return data
 }
 
 type Secreto = { contenido: string; codigo: string | null }
-type Fila = Omit<Regalo, 'abierto' | 'contenido' | 'codigo' | 'fecha'> & {
+type Fila = Omit<Regalo, 'abierto' | 'contenido' | 'codigo' | 'fecha' | 'de'> & {
+  de?: Rol // no está si todavía no se ejecutó v2-los-dos-crean.sql
   fecha: string | null
   abierto_en: string | null
   regalo_secretos: Secreto | Secreto[] | null
@@ -239,10 +240,13 @@ export function datosRemotos(db: SupabaseClient): Datos {
     },
 
     cartas: async () => {
-      const filas = ((await pedir(db.from('cartas').select('id, cuando, contenido, abierta_en, audio').order('creado_en'))) ??
-        []) as { id: string; cuando: string; contenido: string; abierta_en: string | null; audio: string | null }[]
+      // Con * para que funcione también antes de ejecutar v2-los-dos-crean.sql (sin la columna "de")
+      const filas = ((await pedir(db.from('cartas').select('*').order('creado_en'))) ??
+        []) as { id: string; de?: Rol; cuando: string; contenido: string; abierta_en: string | null; audio: string | null }[]
       await firmar(filas.flatMap((f) => (f.audio ? [f.audio] : [])), 'audios')
-      return filas.map(({ abierta_en, audio, ...c }) => ({ ...c, abiertaEn: abierta_en ?? undefined, audio: audio ? enlaces.get(audio)?.url : undefined }))
+      return filas.map(({ id, de, cuando, contenido, abierta_en, audio }) => ({
+        id, de: de ?? 'autor', cuando, contenido, abiertaEn: abierta_en ?? undefined, audio: audio ? enlaces.get(audio)?.url : undefined,
+      }))
     },
     crearCarta: async (c, audio) => {
       let ruta: string | undefined
@@ -314,9 +318,9 @@ export function datosRemotos(db: SupabaseClient): Datos {
       const filas = (await pedir(
         db.from('regalos').select('*, regalo_secretos(contenido, codigo)').order('creado_en'),
       )) as unknown as Fila[]
-      return filas.map(({ abierto_en, regalo_secretos, fecha, ...r }) => {
+      return filas.map(({ abierto_en, regalo_secretos, fecha, de, ...r }) => {
         const s = Array.isArray(regalo_secretos) ? regalo_secretos[0] : regalo_secretos
-        return { ...r, fecha: fecha ?? undefined, abierto: !!abierto_en, contenido: s?.contenido, codigo: s?.codigo ?? undefined }
+        return { ...r, de: de ?? 'autor', fecha: fecha ?? undefined, abierto: !!abierto_en, contenido: s?.contenido, codigo: s?.codigo ?? undefined }
       })
     },
     crearRegalo: async ({ contenido, codigo, fecha, ...r }) => {

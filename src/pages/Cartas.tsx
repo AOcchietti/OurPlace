@@ -3,49 +3,70 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { CambiarRol } from '../components/CambiarRol'
 import { Grabadora } from '../components/Grabadora'
 import { Pantalla } from '../components/Pantalla'
+import { Pestanas } from '../components/Pestanas'
 import { datos, useLista } from '../lib/datos'
 import { boton, botonSuave, campo, tarjeta } from '../lib/estilos'
 import { diaDe } from '../lib/fechas'
 import { festejar } from '../lib/festejo'
+import { usePerfiles } from '../lib/perfiles'
 import { useSesion } from '../lib/sesion'
-import type { Carta } from '../lib/tipos'
+import type { Carta, Rol } from '../lib/tipos'
 
-const ideas = [
+// "enojada" o "enojado" según para quién es la carta
+const ideas = (paraElla: boolean) => [
   'estés triste',
   'me extrañes',
   'no puedas dormir',
   'necesites reírte',
   'tengas un mal día',
-  'estés enojada conmigo',
+  paraElla ? 'estés enojada conmigo' : 'estés enojado conmigo',
   'quieras saber cuánto te quiero',
 ]
 
+type Vista = 'para-mi' | 'mias'
+
 export function Cartas() {
   const { rol } = useSesion()
-  const soyAutor = rol === 'autor'
   const { lista, cargando, error, hacer } = useLista('cartas')
+  const perfiles = usePerfiles()
+  const nombreSuyo = perfiles.lista.find((p) => p.rol !== rol)?.nombre ?? (rol === 'autor' ? 'ella' : 'él')
   const [leyendo, setLeyendo] = useState<Carta | null>(null)
+  // Los dos escriben cartas: las que te escribieron a vos y las que escribiste vos
+  const paraMi = lista.filter((c) => c.de !== rol)
+  const mias = lista.filter((c) => c.de === rol)
+  const [elegida, setElegida] = useState<Vista | null>(null)
+  const vista: Vista = elegida ?? (paraMi.length || !mias.length ? 'para-mi' : 'mias')
+  const soyAutor = vista === 'mias' // las escribí yo
 
   async function abrir(c: Carta) {
     setLeyendo(c)
-    if (soyAutor || c.abiertaEn) return
+    if (c.de === rol || c.abiertaEn) return
     festejar('corazones')
-    await hacer(() => datos.abrirCarta(c.id))
+    await hacer(() => datos.abrirCarta(c.id, rol))
   }
 
-  const cerradas = lista.filter((c) => !c.abiertaEn)
-  const abiertas = lista.filter((c) => c.abiertaEn)
-  const grupos = soyAutor ? [{ titulo: '', cartas: lista }] : [
+  const cerradas = paraMi.filter((c) => !c.abiertaEn)
+  const abiertas = paraMi.filter((c) => c.abiertaEn)
+  const grupos = soyAutor ? [{ titulo: '', cartas: mias }] : [
     { titulo: '', cartas: cerradas },
     { titulo: 'Ya abiertas', cartas: abiertas },
   ]
+  const vacia = soyAutor ? !mias.length : !paraMi.length
 
   return (
-    <Pantalla volver={{ a: '/', texto: 'Inicio' }} antetitulo={soyAutor ? 'Cartas para ella' : 'Cartas para vos'} titulo="Abrime cuando…">
+    <Pantalla volver={{ a: '/', texto: 'Inicio' }} antetitulo={soyAutor ? `Cartas para ${nombreSuyo}` : 'Cartas para vos'} titulo="Abrime cuando…">
       <CambiarRol />
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
-      {soyAutor && <Escribir hacer={hacer} />}
-      {!cargando && !lista.length && <p className="legible text-sm text-suave">Todavía no hay cartas.</p>}
+      <Pestanas etiqueta="Qué cartas ver" valor={vista} elegir={setElegida} opciones={[
+        { id: 'para-mi', texto: cerradas.length ? `Para vos (${cerradas.length})` : 'Para vos' },
+        { id: 'mias', texto: 'Las que escribiste' },
+      ]} />
+      {soyAutor && <Escribir hacer={hacer} rol={rol} />}
+      {!cargando && vacia && (
+        <p className="legible text-center text-sm text-suave">
+          {soyAutor ? `Todavía no le escribiste ninguna a ${nombreSuyo}.` : `Cuando ${nombreSuyo} te escriba una, va a aparecer acá.`}
+        </p>
+      )}
 
       {grupos.map(({ titulo, cartas }) =>
         cartas.length ? (
@@ -103,7 +124,7 @@ function Lectura({ carta, cerrar }: { carta: Carta; cerrar: () => void }) {
   )
 }
 
-function Escribir({ hacer }: { hacer: (accion: () => Promise<unknown>) => Promise<boolean> }) {
+function Escribir({ hacer, rol }: { hacer: (accion: () => Promise<unknown>) => Promise<boolean>; rol: Rol }) {
   const [abierto, setAbierto] = useState(false)
   const [cuando, setCuando] = useState('')
   const [contenido, setContenido] = useState('')
@@ -119,7 +140,7 @@ function Escribir({ hacer }: { hacer: (accion: () => Promise<unknown>) => Promis
     if (!contenido.trim() && !audio) return setAviso('Escribí algo o grabá un audio.')
     setAviso('')
     setGuardando(true)
-    const bien = await hacer(() => datos.crearCarta({ cuando: cuando.trim(), contenido: contenido.trim() }, audio ?? undefined))
+    const bien = await hacer(() => datos.crearCarta({ cuando: cuando.trim(), contenido: contenido.trim() }, audio ?? undefined, rol))
     setGuardando(false)
     if (!bien) return
     setCuando('')
@@ -135,7 +156,7 @@ function Escribir({ hacer }: { hacer: (accion: () => Promise<unknown>) => Promis
         <input className={campo} value={cuando} onChange={(e) => setCuando(e.target.value)} maxLength={60} placeholder="me extrañes" />
       </label>
       <div className="flex flex-wrap gap-1.5" aria-label="Ideas">
-        {ideas.map((i) => (
+        {ideas(rol === 'autor').map((i) => (
           <button key={i} type="button" onClick={() => setCuando(i)} className="rounded-full bg-rosa-claro/60 px-3 py-1 text-xs text-rosa">
             {i}
           </button>

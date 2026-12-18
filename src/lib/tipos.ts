@@ -4,6 +4,7 @@ export type Nivel = 'brote' | 'flor' | 'ramo' | 'jardin'
 export type Metodo = 'libre' | 'fecha' | 'codigo'
 export type Regalo = {
   id: string
+  de: Rol // quién lo preparó
   nivel: Nivel
   titulo: string
   metodo: Metodo
@@ -48,7 +49,7 @@ export type Lectura = { rol: Rol; leidoHasta: string; mirandoHasta?: string }
 export type Suscripcion = { endpoint: string; p256dh: string; auth: string }
 export type Perfil = { rol: Rol; nombre: string; titulo?: string; siente?: string; busca: string[]; foto?: string; desde: string }
 export type PerfilNuevo = Omit<Perfil, 'foto' | 'desde'>
-export type Carta = { id: string; cuando: string; contenido: string; abiertaEn?: string; audio?: string } // audio: enlace para escucharlo
+export type Carta = { id: string; de: Rol; cuando: string; contenido: string; abiertaEn?: string; audio?: string } // audio: enlace para escucharlo
 export type Juego = 'memory' | 'memory-medio' | 'memory-dificil' | 'memory-experto'
 export type Marca = { juego: Juego; rol: Rol; valor: number }
 export type Foto = { id: string; url: string; mini: string; eventoId?: string }

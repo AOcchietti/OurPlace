@@ -87,14 +87,15 @@ export const datosLocales: Datos = {
   editarPlan: async (x, texto) => guardar('planes', planes().map((p) => (p.id === x ? { ...p, texto } : p))),
   borrarPlan: async (x) => guardar('planes', planes().filter((p) => p.id !== x)),
 
-  regalos: async () => leer<Regalo>('regalos'),
-  crearRegalo: async (r) =>
-    guardar('regalos', [...leer<Regalo>('regalos'), { ...r, id: id(), abierto: false, entregado: false }]),
+  // Los de antes de la versión 2 no tienen "de": eran todos de él
+  regalos: async () => leer<Regalo>('regalos').map((r) => ({ ...r, de: r.de ?? 'autor' })),
+  crearRegalo: async (r, rol) =>
+    guardar('regalos', [...leer<Regalo>('regalos'), { ...r, de: rol, id: id(), abierto: false, entregado: false }]),
   borrarRegalo: async (x) => guardar('regalos', leer<Regalo>('regalos').filter((r) => r.id !== x)),
   marcarEntregado: async (x, entregado) => cambiarRegalo(x, { entregado }),
-  abrirRegalo: async (x, codigo) => {
+  abrirRegalo: async (x, codigo, rol) => {
     const r = leer<Regalo>('regalos').find((g) => g.id === x)
-    if (!r) return false
+    if (!r || (r.de ?? 'autor') === rol) return false // no se abre el que preparaste vos
     if (r.metodo === 'fecha' && aTexto(new Date()) < r.fecha!) return false
     if (r.metodo === 'codigo' && r.codigo?.trim().toLowerCase() !== codigo?.trim().toLowerCase()) return false
     cambiarRegalo(x, { abierto: true })
@@ -102,18 +103,18 @@ export const datosLocales: Datos = {
   },
 
   // El audio se guarda aparte; en la carta queda su número
-  cartas: async () => Promise.all(leer<Carta>('cartas').map(async (c) => ({ ...c, audio: c.audio ? await enlaceAudio(c.audio) : undefined }))),
-  crearCarta: async (c, audio) => {
+  cartas: async () => Promise.all(leer<Carta>('cartas').map(async (c) => ({ ...c, de: c.de ?? 'autor', audio: c.audio ? await enlaceAudio(c.audio) : undefined }))),
+  crearCarta: async (c, audio, rol) => {
     const clave = audio ? await guardarAudio(audio) : undefined
-    guardar('cartas', [...leer<Carta>('cartas'), { ...c, id: id(), audio: clave }])
+    guardar('cartas', [...leer<Carta>('cartas'), { ...c, de: rol, id: id(), audio: clave }])
   },
   borrarCarta: async (x) => {
     const carta = leer<Carta>('cartas').find((c) => c.id === x)
     if (carta?.audio) await borrarAudio(carta.audio)
     guardar('cartas', leer<Carta>('cartas').filter((c) => c.id !== x))
   },
-  abrirCarta: async (x) =>
-    guardar('cartas', leer<Carta>('cartas').map((c) => (c.id === x && !c.abiertaEn ? { ...c, abiertaEn: new Date().toISOString() } : c))),
+  abrirCarta: async (x, rol) =>
+    guardar('cartas', leer<Carta>('cartas').map((c) => (c.id === x && !c.abiertaEn && (c.de ?? 'autor') !== rol ? { ...c, abiertaEn: new Date().toISOString() } : c))),
 
   records: async () => leer<Marca>('records'),
   guardarRecord: async (juego, valor, rol) => guardar('records', [...leer<Marca>('records'), { juego, valor, rol }]),

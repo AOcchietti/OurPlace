@@ -2,6 +2,7 @@ import { IconChevronLeft, IconMicrophone, IconPhoto, IconPlayerPauseFilled, Icon
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
+import { BotonCamara } from '../components/ElegirFoto'
 import { useGrabacion } from '../components/Grabadora'
 import { diaDelChat, hora, soloEmojis } from '../lib/chat'
 import { datos, useLista } from '../lib/datos'
@@ -368,6 +369,14 @@ export function Chat() {
               }}
             />
           </label>
+          {/* Mientras escribís se esconde, para dejarle lugar al texto (como en WhatsApp) */}
+          {!texto.trim() && (
+            <BotonCamara
+              ocupado={enviando}
+              className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-rosa"
+              alSacar={(archivo) => setFotos((f) => [...f, { archivo, vista: URL.createObjectURL(archivo) }].slice(0, 10))}
+            />
+          )}
           <label htmlFor="mensaje" className="sr-only">Mensaje</label>
           <textarea
             id="mensaje"

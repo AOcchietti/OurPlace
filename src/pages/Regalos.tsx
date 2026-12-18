@@ -1,13 +1,16 @@
 import { IconFlower, IconGift, IconLock, IconLockOpen, IconSeeding, IconSparkles, IconTrash } from '@tabler/icons-react'
 import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { CambiarRol } from '../components/CambiarRol'
 import { Pantalla } from '../components/Pantalla'
+import { Pestanas } from '../components/Pestanas'
 import { datos, useLista } from '../lib/datos'
 import { boton, botonSuave, campo, tarjeta } from '../lib/estilos'
 import { aTexto, fechaLarga } from '../lib/fechas'
 import { festejar } from '../lib/festejo'
+import { usePerfiles } from '../lib/perfiles'
 import { useSesion } from '../lib/sesion'
-import type { Metodo, Nivel, Regalo } from '../lib/tipos'
+import type { Metodo, Nivel, Regalo, Rol } from '../lib/tipos'
 
 // OJO: no escribas regalos reales en el código. Se crean desde la propia app.
 const niveles = [
@@ -19,18 +22,40 @@ const niveles = [
 
 type Hacer = (accion: () => Promise<unknown>) => Promise<boolean>
 
+type Vista = 'para-mi' | 'mios'
+
 export function Regalos() {
   const { rol } = useSesion()
   const { lista, cargando, error, hacer } = useLista('regalos')
+  const perfiles = usePerfiles()
+  const nombreSuyo = perfiles.lista.find((p) => p.rol !== rol)?.nombre ?? (rol === 'autor' ? 'ella' : 'él')
+  // Los dos preparan regalos: los que te hicieron a vos y los que preparaste vos
+  const paraMi = lista.filter((r) => r.de !== rol)
+  const mios = lista.filter((r) => r.de === rol)
+  // "?preparar=1" (desde las novedades): directo al formulario
+  const preparar = useSearchParams()[0].get('preparar') === '1'
+  const [elegida, setElegida] = useState<Vista | null>(preparar ? 'mios' : null)
+  const vista: Vista = elegida ?? (paraMi.length || !mios.length ? 'para-mi' : 'mios')
+  const visibles = vista === 'para-mi' ? paraMi : mios
+  const cerradosParaMi = paraMi.filter((r) => !r.abierto).length
 
   return (
     <Pantalla antetitulo="Tu colección" titulo="Regalos">
       <CambiarRol />
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
-      {rol === 'autor' && <Nuevo hacer={hacer} />}
+      <Pestanas etiqueta="Qué regalos ver" valor={vista} elegir={setElegida} opciones={[
+        { id: 'para-mi', texto: cerradosParaMi ? `Para vos (${cerradosParaMi})` : 'Para vos' },
+        { id: 'mios', texto: 'Los que preparaste' },
+      ]} />
+      {vista === 'mios' && <Nuevo hacer={hacer} rol={rol} nombreSuyo={nombreSuyo} abrirYa={preparar} />}
+      {!cargando && !visibles.length && (
+        <p className="legible text-center text-sm text-suave">
+          {vista === 'para-mi' ? `Cuando ${nombreSuyo} te prepare algo, va a aparecer acá.` : `Todavía no le preparaste nada a ${nombreSuyo}.`}
+        </p>
+      )}
 
-      {niveles.map(({ id, nombre, detalle, Icono, color }) => {
-        const suyos = lista.filter((r) => r.nivel === id)
+      {visibles.length > 0 && niveles.map(({ id, nombre, detalle, Icono, color }) => {
+        const suyos = visibles.filter((r) => r.nivel === id)
         return (
           <section key={id} className="flex flex-col gap-2 rounded-3xl border border-borde bg-fondo/85 p-3 shadow-sm backdrop-blur-md">
             <div className="flex items-center gap-3">
@@ -42,7 +67,7 @@ export function Regalos() {
                 <p className="text-xs text-suave">{detalle}</p>
               </div>
             </div>
-            {suyos.map((r) => <Tarjeta key={r.id} regalo={r} soyAutor={rol === 'autor'} hacer={hacer} />)}
+            {suyos.map((r) => <Tarjeta key={r.id} regalo={r} rol={rol} hacer={hacer} />)}
             {!cargando && !suyos.length && <p className="text-sm text-suave">Todavía no hay nada acá.</p>}
           </section>
         )
@@ -51,7 +76,8 @@ export function Regalos() {
   )
 }
 
-function Tarjeta({ regalo: r, soyAutor, hacer }: { regalo: Regalo; soyAutor: boolean; hacer: Hacer }) {
+function Tarjeta({ regalo: r, rol, hacer }: { regalo: Regalo; rol: Rol; hacer: Hacer }) {
+  const soyAutor = r.de === rol // lo preparé yo
   const [codigo, setCodigo] = useState('')
   const [aviso, setAviso] = useState('')
   const [abriendo, setAbriendo] = useState(false)
@@ -62,7 +88,7 @@ function Tarjeta({ regalo: r, soyAutor, hacer }: { regalo: Regalo; soyAutor: boo
     setAviso('')
     setAbriendo(true)
     let abierto = false
-    const bien = await hacer(async () => void (abierto = await datos.abrirRegalo(r.id, codigo || undefined)))
+    const bien = await hacer(async () => void (abierto = await datos.abrirRegalo(r.id, codigo || undefined, rol)))
     setAbriendo(false)
     if (!bien) return
     if (abierto) festejar('confeti')
@@ -112,8 +138,8 @@ function Tarjeta({ regalo: r, soyAutor, hacer }: { regalo: Regalo; soyAutor: boo
   )
 }
 
-function Nuevo({ hacer }: { hacer: Hacer }) {
-  const [abierto, setAbierto] = useState(false)
+function Nuevo({ hacer, rol, nombreSuyo, abrirYa }: { hacer: Hacer; rol: Rol; nombreSuyo: string; abrirYa?: boolean }) {
+  const [abierto, setAbierto] = useState(!!abrirYa)
   const [nivel, setNivel] = useState<Nivel>('brote')
   const [metodo, setMetodo] = useState<Metodo>('libre')
   const [titulo, setTitulo] = useState('')
@@ -123,7 +149,7 @@ function Nuevo({ hacer }: { hacer: Hacer }) {
   const [aviso, setAviso] = useState('')
   const [guardando, setGuardando] = useState(false)
 
-  if (!abierto) return <button className={boton} onClick={() => setAbierto(true)}>Preparar un regalo</button>
+  if (!abierto) return <button className={boton} onClick={() => setAbierto(true)}>Preparar un regalo para {nombreSuyo}</button>
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
@@ -137,7 +163,7 @@ function Nuevo({ hacer }: { hacer: Hacer }) {
         nivel, metodo, titulo: titulo.trim(), contenido: contenido.trim(),
         fecha: metodo === 'fecha' ? fecha : undefined,
         codigo: metodo === 'codigo' ? codigo.trim() : undefined,
-      }),
+      }, rol),
     )
     setGuardando(false)
     if (!bien) return
@@ -154,7 +180,7 @@ function Nuevo({ hacer }: { hacer: Hacer }) {
           {niveles.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}
         </select>
       </label>
-      <label className="text-sm text-suave">Nombre (ella lo ve antes de abrir)
+      <label className="text-sm text-suave">Nombre ({nombreSuyo} lo ve antes de abrir)
         <input className={campo} value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={60} />
       </label>
       <label className="text-sm text-suave">Lo que hay dentro: regalo, pista o cupón

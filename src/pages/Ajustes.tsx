@@ -86,7 +86,7 @@ export function Ajustes() {
         <ActivarNotificaciones conPrueba />
       </Seccion>
 
-      {rol === 'autor' && <CartelAdmin />}
+      <CartelAdmin />
       {rol === 'autor' && (
         <Seccion titulo="Bienvenida">
           <Link to="/bienvenida" className={`${botonSuave} text-center`}>Ver la bienvenida que le sale a ella</Link>
@@ -107,7 +107,7 @@ export function Ajustes() {
   )
 }
 
-// Solo para quien creó la app: el cartel debajo del contador
+// El cartel debajo del contador: lo pueden cambiar los dos (desde la versión 2)
 function CartelAdmin() {
   const { cartel, cargando } = useCartel()
   const conf = useLista('configuracion')
@@ -134,7 +134,7 @@ function CartelAdmin() {
   const ejemplo = !borrador.texto.trim() ? '' : borrador.fecha ? `Faltan X días para ${borrador.texto.trim()}` : borrador.texto.trim()
 
   return (
-    <Seccion titulo="Cartel del contador (solo vos)">
+    <Seccion titulo="Cartel del contador">
       <form onSubmit={guardar} className="flex flex-col gap-3">
         <p className="text-sm text-suave">El cartelito debajo del tiempo juntos. Con fecha cuenta los días; sin fecha muestra el texto tal cual.</p>
         <div className="flex flex-wrap gap-1.5">

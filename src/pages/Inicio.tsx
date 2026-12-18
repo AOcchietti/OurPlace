@@ -5,6 +5,7 @@ import { Avatar } from '../components/Avatar'
 import { Contador } from '../components/Contador'
 import { Fila } from '../components/Fila'
 import { MenuLateral } from '../components/MenuLateral'
+import { Novedades } from '../components/Novedades'
 import { Pantalla } from '../components/Pantalla'
 import { PreguntaHoy } from '../components/PreguntaHoy'
 import { config } from '../config'
@@ -44,9 +45,13 @@ export function Inicio() {
   const mio = perfiles.lista.find((p) => p.rol === rol)
   const suyo = perfiles.lista.find((p) => p.rol !== rol)
   const nombreSuyo = suyo?.nombre ?? 'tu pareja'
-  const cartasCerradas = cartas.lista.filter((c) => !c.abiertaEn).length
+  // Solo cuentan las que te escribieron a vos
+  const cartasCerradas = cartas.lista.filter((c) => c.de !== rol && !c.abiertaEn).length
   const proximo = ordenarEventos(eventos.lista).find((e) => e.fecha >= aTexto(new Date()))
-  const cerrados = regalos.lista.filter((r) => !r.abierto).length
+  // Los que te prepararon y todavía no abriste; si no hay, los tuyos que el otro todavía no abrió
+  const paraAbrir = regalos.lista.filter((r) => r.de !== rol && !r.abierto).length
+  const esperando = regalos.lista.filter((r) => r.de === rol && !r.abierto).length
+  const cerrados = paraAbrir || esperando
   // Una partida abierta por juego (la más nueva)
   const abiertas = JUEGOS.flatMap(({ juego, nombre }) => {
     const p = partidas.lista.find((q) => q.juego === juego)
@@ -55,8 +60,10 @@ export function Inicio() {
   const error = eventos.error || regalos.error || cartas.error || perfiles.error
   const cargando = eventos.cargando || regalos.cargando || cartas.cargando || partidas.cargando
 
-  const textoRegalos = rol === 'autor' ? `${cerrados} sin abrir todavía` : cerrados === 1 ? 'Tenés 1 regalo para abrir' : `Tenés ${cerrados} regalos para abrir`
-  const mostrarCartas = rol === 'pareja' && cartasCerradas > 0
+  const textoRegalos = paraAbrir
+    ? paraAbrir === 1 ? 'Tenés 1 regalo para abrir' : `Tenés ${paraAbrir} regalos para abrir`
+    : esperando === 1 ? `${nombreSuyo} todavía no abrió el que le preparaste` : `${nombreSuyo} tiene ${esperando} regalos tuyos sin abrir`
+  const mostrarCartas = cartasCerradas > 0
   const nada = !cargando && !cerrados && !proximo && !mostrarCartas && !abiertas.length && !chat.cantidad && !preguntas.lista.some((p) => !p.respuestas[rol])
 
   return (
@@ -86,6 +93,7 @@ export function Inicio() {
       {!supabase && <p className="text-xs text-suave">Modo de prueba: se guarda solo en este dispositivo.</p>}
       {error && <p role="alert" className="text-sm text-rosa">{error}</p>}
       <Contador />
+      {!cargando && <Novedades rol={rol} nombreSuyo={suyo?.nombre ?? (rol === 'autor' ? 'ella' : 'él')} />}
       {chat.cantidad > 0 && chat.ultimo && (
         <Link to="/chat">
           <Fila icono={<IconMessageCircle size={20} />} color="bg-rosa-claro text-rosa" titulo={`${nombreSuyo} te escribió`}

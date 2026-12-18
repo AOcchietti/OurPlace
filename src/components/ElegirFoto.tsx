@@ -64,3 +64,47 @@ export function ElegirFoto({ textoCamara, textoGaleria, selfie, multiple, ocupad
     </div>
   )
 }
+
+// Botón redondo de cámara (el del chat): en el celular abre la del teléfono; en la compu, la de la app
+export function BotonCamara({ ocupado, className, alSacar }: { ocupado?: boolean; className: string; alSacar: (foto: File) => void }) {
+  const [camara, setCamara] = useState(false)
+  const camaraWeb = !tactil && !!navigator.mediaDevices?.getUserMedia
+  if (!tactil && !camaraWeb) return null
+
+  return (
+    <>
+      {tactil ? (
+        <label className={`${className} cursor-pointer ${ocupado ? 'pointer-events-none opacity-50' : ''}`} aria-label="Sacar una foto">
+          <IconCamera size={22} />
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            disabled={ocupado}
+            onChange={(e) => {
+              const foto = e.target.files?.[0]
+              e.target.value = ''
+              if (foto) alSacar(foto)
+            }}
+          />
+        </label>
+      ) : (
+        <button type="button" className={`${className} disabled:opacity-50`} disabled={ocupado} onClick={() => setCamara(true)} aria-label="Sacar una foto">
+          <IconCamera size={22} />
+        </button>
+      )}
+      {camara &&
+        createPortal(
+          <Camara
+            alCerrar={() => setCamara(false)}
+            alSacar={(foto) => {
+              setCamara(false)
+              alSacar(foto)
+            }}
+          />,
+          document.body,
+        )}
+    </>
+  )
+}

@@ -30,8 +30,8 @@ Para instalarla de verdad hay que publicarla (Vercel).
 2. **SQL Editor**: pegá y ejecutá (Run), de a uno y en este orden, los archivos de la
    carpeta `supabase/`: `esquema.sql`, `fotos.sql`, `cartas-y-records.sql`, `perfiles.sql`,
    `registro.sql`, `planes-juegos-y-avisos.sql`, `juegos-y-pregunta-del-dia.sql`,
-   `podio-memory-y-tutifruti.sql`, `albumes-ajustes-y-audios.sql`, `chat.sql` y
-   `chat-fotos-y-audios.sql`.
+   `podio-memory-y-tutifruti.sql`, `albumes-ajustes-y-audios.sql`, `chat.sql`,
+   `chat-fotos-y-audios.sql` y `v2-los-dos-crean.sql`.
 3. Opcional, pero recomendado: para que solo ella pueda crear la segunda cuenta, ejecutá
    esto con su mail entre las comillas:
 
@@ -48,6 +48,21 @@ Para instalarla de verdad hay que publicarla (Vercel).
 **Si ya tenías Supabase conectado**, cada vez que aparece un archivo nuevo en `supabase/`
 hay que ejecutarlo en el SQL Editor. Todos menos `esquema.sql` y `fotos.sql` se pueden
 volver a ejecutar sin problema si no te acordás si ya lo hiciste.
+
+## Versión 2 (rama `v2`)
+Las novedades se hacen en la rama `v2`; `main` es lo que usa ella. Vercel publica cada rama
+aparte: `main` en el enlace de siempre y `v2` en un enlace de vista previa. **Las dos usan la
+misma base de datos**, así que lo que pruebes en la vista previa lo ve ella también.
+
+- **Los dos crean**: ella también puede preparar regalos y escribir cartas para vos. Regalos y
+  Cartas tienen dos pestañas: *Para vos* y *Los que preparaste*. Lo de adentro de un regalo lo
+  ve solo quien lo preparó hasta que el otro lo abre. El cartel del contador lo cambian los dos.
+- **Cámara en el chat**: botón para sacar una foto en el momento (se esconde mientras escribís).
+- **Novedades**: la primera vez, en el inicio sale un cartelito contando lo nuevo.
+
+Para que funcione hay que correr `supabase/v2-los-dos-crean.sql` una vez en el SQL Editor.
+Se puede correr ya: con la versión 1 todo sigue andando igual, y lo que ya existe queda como
+preparado por vos. Al final muestra `listo = true`.
 
 ## Limpieza automática
 `supabase/limpieza-automatica.sql` (correlo una vez) programa una limpieza para todas las
@@ -126,7 +141,8 @@ El plan gratis pausa el proyecto después de una semana sin uso; se reactiva des
   juntos con cartel editable, pregunta del día, fondo de fotos, galería con álbumes,
   calendario con estrellas, comentarios y fotos de cada plan, cartas "Abrime cuando…" con
   audios, regalos por niveles, ruleta, buzón de avisos, sonidos, menú lateral con perfil
-  editable y ajustes, y chat privado con fotos (quedan en la galería), audios y notificaciones.
+  editable y ajustes, y chat privado con fotos (quedan en la galería, también sacadas en el
+  momento), audios y notificaciones. Desde la versión 2 los dos preparan regalos y cartas.
 - Juegos (con podio y estadísticas): tutifruti, memory (contra reloj a distancia o con
   marcadores en un celu), 4 en raya, hundir la flota y ajedrez (con reloj y contra la compu).
   Las partidas en un mismo celular también suman al podio; las anuladas y las de la compu no.

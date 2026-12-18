@@ -13,17 +13,17 @@ export type Datos = {
   editarPlan(id: string, texto: string): Promise<void>
   borrarPlan(id: string): Promise<void>
   regalos(): Promise<Regalo[]>
-  crearRegalo(r: RegaloNuevo): Promise<void>
+  crearRegalo(r: RegaloNuevo, rol: Rol): Promise<void> // el rol solo lo usa el modo de prueba (en Supabase lo pone la base)
   borrarRegalo(id: string): Promise<void>
   marcarEntregado(id: string, entregado: boolean): Promise<void>
-  abrirRegalo(id: string, codigo?: string): Promise<boolean>
+  abrirRegalo(id: string, codigo: string | undefined, rol: Rol): Promise<boolean>
   fotos(): Promise<Foto[]>
   subirFoto(grande: Blob, mini: Blob, eventoId?: string): Promise<string> // devuelve el id de la foto nueva
   borrarFoto(id: string): Promise<void>
   cartas(): Promise<Carta[]>
-  crearCarta(c: Pick<Carta, 'cuando' | 'contenido'>, audio?: Blob): Promise<void>
+  crearCarta(c: Pick<Carta, 'cuando' | 'contenido'>, audio: Blob | undefined, rol: Rol): Promise<void>
   borrarCarta(id: string): Promise<void>
-  abrirCarta(id: string): Promise<void>
+  abrirCarta(id: string, rol: Rol): Promise<void>
   records(): Promise<Marca[]>
   guardarRecord(juego: Juego, valor: number, rol: Rol): Promise<void>
   perfiles(): Promise<Perfil[]>
