@@ -83,12 +83,24 @@ export async function revisarPush() {
 
 // Notificación de prueba: le pide a la función que mande una a mis celulares y dice qué respondió cada servicio
 export type ResultadoPrueba = { servicio: string; estado: number; detalle: string }
+// Por qué no se pudo llamar a la función, en criollo (para saber qué tocar en Supabase)
+async function porQueFallo(error: unknown): Promise<string> {
+  const respuesta = (error as { context?: unknown }).context
+  if (!(respuesta instanceof Response))
+    return 'No se pudo conectar con la función enviar-aviso. Puede ser que no esté publicada en Supabase, que tenga activada la verificación de JWT o que no haya internet.'
+  const cuerpo = (await respuesta.clone().json().catch(() => null)) as { error?: unknown; message?: string; msg?: string; code?: string } | null
+  if (cuerpo?.error) return String(cuerpo.error)
+  const detalle = cuerpo?.message ?? cuerpo?.msg ?? ''
+  if (respuesta.status === 404) return 'La función enviar-aviso no está publicada en Supabase (o tiene otro nombre). (404)'
+  if (respuesta.status === 401 || respuesta.status === 403)
+    return `Supabase no deja pasar el pedido: la función enviar-aviso tiene activada la verificación de JWT y hay que desactivarla. (${respuesta.status}${detalle ? `: ${detalle}` : ''})`
+  if (respuesta.status >= 500) return `La función enviar-aviso se rompió al arrancar: mirá sus Logs en Supabase. (${respuesta.status}${detalle ? `: ${detalle}` : ''})`
+  return `Supabase respondió ${respuesta.status}${detalle ? `: ${detalle}` : ''}.`
+}
+
 export async function probarPush(espera = 8): Promise<ResultadoPrueba[]> {
   const { data, error } = (await supabase?.functions.invoke('enviar-aviso', { body: { accion: 'probar', espera } })) ?? {}
-  if (error) {
-    const cuerpo = await (error as { context?: Response }).context?.json?.().catch(() => null)
-    throw new Error(cuerpo?.error ? String(cuerpo.error) : 'No se pudo hablar con la función enviar-aviso de Supabase. ¿Está publicada?')
-  }
+  if (error) throw new Error(await porQueFallo(error))
   if (!data?.resultados) throw new Error('La función enviar-aviso que está en Supabase es una versión vieja: hay que actualizarla.')
   return data.resultados as ResultadoPrueba[]
 }
