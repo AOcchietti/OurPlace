@@ -48,11 +48,14 @@ declare
 begin
   if tg_op = 'INSERT' then
     if new.juego = 'preferis' then
-      perform privado.avisar(privado.otro_rol(), 'juego', '🤔 ¿Qué preferís?',
+      -- La ronda hot no dice de qué va: la notificación se ve en la pantalla bloqueada
+      perform privado.avisar(privado.otro_rol(), 'juego',
+        case when new.estado ->> 'locura' = 'hot' then '🤫 ¿Qué preferís?' else '🤔 ¿Qué preferís?' end,
         case new.estado ->> 'locura'
-          when 'locas' then 'Te mandó 10 dilemas muy MUY locos. Elegí y vean en cuántos coinciden.'
+          when 'hot' then 'Te mandó una ronda especial. Mejor abrila a solas. 😏'
+          when 'morbosas' then 'Te mandó 10 dilemas morbosos. Preparate para pensar (y discutir).'
           when 'tranqui' then 'Te mandó 10 dilemas tranquis. Elegí y vean en cuántos coinciden.'
-          else 'Te mandó 10 dilemas que arrancan normales y terminan en cualquiera. Elegí y vean en cuántos coinciden.' end,
+          else 'Te mandó 10 dilemas que arrancan tranquis y terminan morbosos. Elegí y vean en cuántos coinciden.' end,
         v_ruta, 'turno:' || new.id);
     elsif new.juego = 'conoces' then
       perform privado.avisar(privado.otro_rol(), 'juego', '🧠 ¿Cuánto me conocés?',
@@ -82,7 +85,8 @@ begin
       v_total := jsonb_array_length(new.estado -> 'preguntas');
       perform privado.avisar(privado.otro_rol(), 'juego', '💞 ¿Qué preferís?',
         format('Coincidieron en %s de %s. %s Entrá a ver en cuáles.', v_mios, v_total,
-          case when v_mios = v_total then 'Almas gemelas. 💍' when v_mios >= v_total * 0.7 then 'Muy en sintonía.'
+          case when new.estado ->> 'locura' = 'hot' then '😏'
+            when v_mios = v_total then 'Almas gemelas. 💍' when v_mios >= v_total * 0.7 then 'Muy en sintonía.'
             when v_mios >= v_total * 0.4 then 'Lo justo para no aburrirse.' else 'Los opuestos se atraen… ¿no?' end),
         v_ruta);
     elsif new.estado ->> 'fin' = 'tiempo' then

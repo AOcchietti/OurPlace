@@ -57,8 +57,8 @@ misma base de datos**, así que lo que pruebes en la vista previa lo ve ella tam
 - **Los dos crean**: ella también puede preparar regalos y escribir cartas para vos. Regalos y
   Cartas tienen dos pestañas: *Para vos* y *Los que preparaste*. Lo de adentro de un regalo lo
   ve solo quien lo preparó hasta que el otro lo abre. El cartel del contador lo cambian los dos.
-- **Juegos nuevos**: ¿Cuánto me conocés? (suma al podio), ¿Qué preferís? (10 dilemas, de comunes a
-  muy MUY locos; no tiene ganador) y Ahorcado con una flor que se deshoja (también contra la compu).
+- **Juegos nuevos**: ¿Cuánto me conocés? (suma al podio), ¿Qué preferís? (10 dilemas: tranqui, de menos a
+  más, morbosas u hot; no tiene ganador) y Ahorcado con una flor que se deshoja (también contra la compu).
   Las preguntas, dilemas y palabras están en `src/juegos/contenidos.ts`.
 - **Cámara en el chat**: botón para sacar una foto en el momento (se esconde mientras escribís).
 - **Novedades**: la primera vez, en el inicio sale un cartelito contando lo nuevo.

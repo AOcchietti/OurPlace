@@ -10,27 +10,28 @@ import { guardarAvance, leerAvance, otro, type DefJuego, type PropsPreparar, typ
 // ¿Qué preferís?: diez dilemas, cada uno elige por su lado y al final ven en cuántos coincidieron.
 // No tiene ganador ni suma al podio.
 type Eleccion = 0 | 1
-// Qué tan locas: "mezcla" arranca con cosas comunes y termina en cualquiera
-export type Locura = 'tranqui' | 'mezcla' | 'locas'
+// Qué tipo de ronda: "mezcla" arranca tranqui y termina en dilemas morbosos; "hot" es solo para ellos dos
+export type Locura = 'tranqui' | 'mezcla' | 'morbosas' | 'hot'
 export type EstadoPreferis = { preguntas: number[]; locura?: Locura; elecciones?: Partial<Record<Rol, Eleccion[]>> }
 
-const LOCURAS: { id: Locura; emoji: string; nombre: string; detalle: string; cuantas: Record<NivelDilema, number> }[] = [
-  { id: 'tranqui', emoji: '😌', nombre: 'Tranqui', detalle: 'Cosas de todos los días', cuantas: { 1: 7, 2: 3, 3: 0 } },
-  { id: 'mezcla', emoji: '📈', nombre: 'De menos a más', detalle: 'Arranca normal y termina en cualquiera', cuantas: { 1: 3, 2: 3, 3: 4 } },
-  { id: 'locas', emoji: '🤪', nombre: 'Muy MUY locas', detalle: 'Combinaciones que no tienen ningún sentido', cuantas: { 1: 0, 2: 2, 3: 8 } },
+const LOCURAS: { id: Locura; emoji: string; nombre: string; detalle: string; cuantas: Partial<Record<NivelDilema, number>> }[] = [
+  { id: 'tranqui', emoji: '😌', nombre: 'Tranqui', detalle: 'Cosas de todos los días', cuantas: { 1: 7, 2: 3 } },
+  { id: 'mezcla', emoji: '📈', nombre: 'De menos a más', detalle: 'Arranca tranqui y termina en dilemas morbosos', cuantas: { 1: 3, 2: 3, 3: 4 } },
+  { id: 'morbosas', emoji: '😈', nombre: 'Morbosas', detalle: 'Dilemas incómodos que dan para charlar (y discutir)', cuantas: { 2: 2, 3: 8 } },
+  { id: 'hot', emoji: '🔥', nombre: 'Hot', detalle: '+18. Solo para ustedes dos', cuantas: { 4: 4, 5: 6 } },
 ]
-const ETIQUETA: Record<NivelDilema, string> = { 1: '', 2: 'Rara 🧐', 3: 'Muy loca 🤪' }
+const ETIQUETA: Record<NivelDilema, string> = { 1: '', 2: 'Interesante 🧐', 3: 'Morbosa 😈', 4: 'Hot 🔥', 5: 'Muy hot 🌶️' }
 
 // Diez dilemas al azar, ordenados de menos a más locos
 export function armarRonda(locura: Locura): number[] {
   const def = LOCURAS.find((l) => l.id === locura) ?? LOCURAS[1]
-  return ([1, 2, 3] as NivelDilema[]).flatMap((nivel) => {
+  return ([1, 2, 3, 4, 5] as NivelDilema[]).flatMap((nivel) => {
     const ids = DILEMAS.flatMap((d, i) => (d[2] === nivel ? [i] : []))
     for (let i = ids.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1))
       ;[ids[i], ids[j]] = [ids[j], ids[i]]
     }
-    return ids.slice(0, def.cuantas[nivel])
+    return ids.slice(0, def.cuantas[nivel] ?? 0)
   })
 }
 
@@ -40,7 +41,13 @@ export function coincidencias(e: EstadoPreferis): number | undefined {
   if (!a || !b) return undefined
   return e.preguntas.filter((_, i) => a[i] === b[i]).length
 }
-function frase(n: number, total: number) {
+function frase(n: number, total: number, locura?: Locura) {
+  if (locura === 'hot') {
+    if (n === total) return 'Compatibles en todo. En TODO. 😏🔥'
+    if (n >= total * 0.7) return 'Esto promete… 🔥'
+    if (n >= total * 0.4) return 'Hay cosas para negociar 😏'
+    return 'Hay mucho para probar… de a poco 😅'
+  }
   if (n === total) return 'Almas gemelas. Ya está: cásense. 💍'
   if (n >= total * 0.7) return 'Muy en sintonía 💞'
   if (n >= total * 0.4) return 'Lo justo para no aburrirse 😄'
@@ -89,7 +96,7 @@ function Elegir({ estado, id, quien, titulo, entregar }: {
         {estado.preguntas.map((_, k) => <span key={k} className={`h-1.5 flex-1 rounded-full ${k < i ? 'bg-rosa' : 'bg-rosa-claro'}`} />)}
       </div>
       <div key={i} className="entrar flex flex-col items-stretch gap-2">
-        {ETIQUETA[nivel] && <p className={`self-center rounded-full px-3 py-0.5 text-xs ${nivel === 3 ? 'bg-dorado/25 text-tinta' : 'bg-salvia-claro text-salvia'}`}>{ETIQUETA[nivel]}</p>}
+        {ETIQUETA[nivel] && <p className={`self-center rounded-full px-3 py-0.5 text-xs ${nivel >= 4 ? 'bg-rosa text-white' : nivel === 3 ? 'bg-dorado/25 text-tinta' : 'bg-salvia-claro text-salvia'}`}>{ETIQUETA[nivel]}</p>}
         <button type="button" className={opcion} onClick={() => elegir(0)}>{a}</button>
         <p className="text-center font-titulo text-suave italic">o</p>
         <button type="button" className={opcion} onClick={() => elegir(1)}>{b}</button>
@@ -125,7 +132,7 @@ function Resultado({ estado, id, nombre, yo, modo }: { estado: EstadoPreferis; i
     <div className="flex flex-col gap-3">
       <div className="flex flex-col items-center gap-1 rounded-2xl bg-white p-5 text-center">
         <p className="font-titulo text-5xl text-rosa">{n}<span className="text-2xl text-suave">/{total}</span></p>
-        <p className="font-titulo text-lg">{frase(n, total)}</p>
+        <p className="font-titulo text-lg">{frase(n, total, estado.locura)}</p>
       </div>
       <ul className="flex flex-col gap-2">
         {estado.preguntas.map((p, i) => {
@@ -196,8 +203,8 @@ function Preparar({ yo, modo, nombre, alListo }: PropsPreparar<EstadoPreferis>) 
   }
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-      <p className="text-sm text-suave">¿Qué tan locas las querés?</p>
-      <div role="radiogroup" aria-label="Qué tan locas" className="flex flex-col gap-2">
+      <p className="text-sm text-suave">¿Qué tipo de ronda?</p>
+      <div role="radiogroup" aria-label="Tipo de ronda" className="flex flex-col gap-2">
         {LOCURAS.map((l) => (
           <button key={l.id} type="button" role="radio" aria-checked={locura === l.id} onClick={() => setLocura(l.id)}
             className={`flex items-center gap-3 rounded-2xl border-2 p-3 text-left transition-colors ${locura === l.id ? 'border-rosa bg-rosa-claro/40' : 'border-borde'}`}>
@@ -209,6 +216,11 @@ function Preparar({ yo, modo, nombre, alListo }: PropsPreparar<EstadoPreferis>) 
           </button>
         ))}
       </div>
+      {locura === 'hot' && (
+        <p className="rounded-xl bg-rosa-claro/50 p-3 text-xs text-tinta">
+          🔥 Las notificaciones no dicen de qué va la ronda, por si alguien ve la pantalla del celu.
+        </p>
+      )}
       <p className="text-xs text-suave">Son 10. Cada uno elige por su lado y al final ven en cuántas coincidieron. No suma al podio: acá se gana juntos.</p>
       <button type="button" className={boton} onClick={empezar}>{modo === 'distancia' ? `Jugar con ${nombre(otro(yo))}` : 'Empezar'}</button>
     </div>
