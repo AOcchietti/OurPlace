@@ -103,7 +103,9 @@ Los avisos aparecen en el buzón de la app (la campanita) igual. Para que ademá
 como notificación al celular hace falta la función `supabase/functions/enviar-aviso`
 publicada en Supabase con el nombre `enviar-aviso` y **sin** verificación de JWT
 (*Enforce JWT verification* desactivado). Las claves de las notificaciones las crea sola
-la primera vez: no hay que generar ni copiar nada.
+la primera vez: no hay que generar ni copiar nada. Corré también `supabase/arreglo-notificaciones.sql`:
+en algunos proyectos la función no tiene permiso para leer qué celulares están anotados y sin
+eso no sale ninguna notificación (la prueba de Ajustes lo avisa).
 
 Después, en cada celular: abrí la app **desde el ícono de la pantalla de inicio**, entrá a la
 campanita y tocá *Activar notificaciones*. En iPhone solo aparece con la app agregada a la

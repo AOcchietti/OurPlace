@@ -102,60 +102,112 @@ export async function nuevasClaves(): Promise<{ publica: string; privada: string
 
 const json = (datos: unknown, estado = 200) => new Response(JSON.stringify(datos), { status: estado, headers: { ...CORS, 'Content-Type': 'application/json' } })
 
+type Aviso = { id: string; para: string; titulo: string; cuerpo: string; ruta: string }
+type Clave = { nombre: string; valor: string }
+
+// Las claves con las que la función entra a la base: primero las secretas nuevas y después la service_role vieja
+function clavesDe(env: (k: string) => string | undefined): Clave[] {
+  const lista: Clave[] = []
+  try {
+    const nuevas = JSON.parse(env('SUPABASE_SECRET_KEYS') ?? '{}') as Record<string, string>
+    const nombres = Object.keys(nuevas).sort((a, b) => (a === 'default' ? -1 : b === 'default' ? 1 : 0))
+    for (const n of nombres) if (nuevas[n]) lista.push({ nombre: `secreta "${n}"`, valor: nuevas[n] })
+  } catch {
+    // no hay claves nuevas
+  }
+  const vieja = env('SUPABASE_SERVICE_ROLE_KEY')
+  if (vieja && !lista.some((c) => c.valor === vieja)) lista.push({ nombre: 'service_role', valor: vieja })
+  return lista
+}
+
+// Qué le pasó a una consulta a la base, dicho para que se entienda qué tocar
+export function explicarFallo(que: string, estado: number, datos: unknown): string {
+  const d = (datos && typeof datos === 'object' ? datos : {}) as { code?: string; message?: string; msg?: string }
+  const detalle = d.message ?? d.msg ?? (typeof datos === 'string' ? datos : JSON.stringify(datos))
+  if (d.code === '42501' || /permission denied/i.test(detalle ?? ''))
+    return `${que}: a la función le falta permiso en la base de datos. Corré supabase/arreglo-notificaciones.sql en el SQL Editor. (${estado}: ${detalle})`
+  if (estado === 401 || estado === 403) return `${que}: Supabase no aceptó la clave interna de la función. (${estado}: ${detalle})`
+  return `${que}: Supabase respondió ${estado}: ${detalle}`
+}
+
 export async function manejar(pedido: Request, env: (k: string) => string | undefined): Promise<Response> {
   if (pedido.method === 'OPTIONS') return new Response('ok', { headers: CORS })
-  const url = env('SUPABASE_URL')
-  let secreta: string | undefined
   try {
-    secreta = JSON.parse(env('SUPABASE_SECRET_KEYS') ?? '{}').default
-  } catch {
-    secreta = undefined
-  }
-  secreta ??= env('SUPABASE_SERVICE_ROLE_KEY')
-  if (!url || !secreta) return json({ error: 'Falta la configuración de Supabase' }, 500)
-
-  const cabeceras: Record<string, string> = { apikey: secreta, 'Content-Type': 'application/json' }
-  if (secreta.startsWith('eyJ')) cabeceras.Authorization = `Bearer ${secreta}` // clave vieja (service_role)
-  const rpc = async (nombre: string, cuerpo: unknown = {}) => {
-    const r = await fetch(`${url}/rest/v1/rpc/${nombre}`, { method: 'POST', headers: cabeceras, body: JSON.stringify(cuerpo) })
-    const datos = await r.json().catch(() => null)
-    if (!r.ok) throw new Error(`${nombre}: ${JSON.stringify(datos)}`)
-    return datos
-  }
-
-  // Claves: de los secrets, o de la base de datos (y si no hay, se crean una sola vez)
-  let claves = { publica: env('VAPID_PUBLIC_KEY') ?? '', privada: env('VAPID_PRIVATE_KEY') ?? '' }
-  try {
-    if (!claves.publica || !claves.privada) {
-      let [guardadas] = (await rpc('claves_push')) as { publica: string | null; privada: string | null }[]
-      if (!guardadas?.publica || !guardadas.privada) {
-        const nuevas = await nuevasClaves()
-        await rpc('guardar_claves_push', { p_publica: nuevas.publica, p_privada: nuevas.privada })
-        ;[guardadas] = await rpc('claves_push') // por si otra llamada las creó al mismo tiempo
-      }
-      claves = { publica: guardadas!.publica!, privada: guardadas!.privada! }
-    }
+    return await atender(pedido, env)
   } catch (error) {
-    return json({ error: String(error) }, 500)
+    // Nunca se rompe sin explicar: lo que pasó vuelve en "error" (la app lo muestra en la prueba)
+    console.error(error)
+    return json({ error: error instanceof Error ? error.message : String(error) }, 500)
   }
-  const vapid: Vapid = { ...claves, sujeto: env('VAPID_SUBJECT') || pedido.headers.get('origin') || 'mailto:rincon@example.org' }
+}
+
+async function atender(pedido: Request, env: (k: string) => string | undefined): Promise<Response> {
+  const url = env('SUPABASE_URL')
+  const claves = clavesDe(env)
+  if (!url || !claves.length) return json({ error: 'Falta la configuración de Supabase' }, 500)
+  let k = 0 // la clave que está andando
+  const cabeceras = (): Record<string, string> => {
+    const v = claves[k].valor
+    return v.startsWith('eyJ') ? { apikey: v, Authorization: `Bearer ${v}`, 'Content-Type': 'application/json' } : { apikey: v, 'Content-Type': 'application/json' }
+  }
+  // Consulta a la base; si Supabase rechaza la clave, prueba con la siguiente
+  async function base<T>(que: string, ruta: string, metodo = 'GET', cuerpo?: unknown): Promise<T> {
+    for (;;) {
+      const r = await fetch(`${url}${ruta}`, { method: metodo, headers: cabeceras(), body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) })
+      const datos = await r.json().catch(() => null)
+      if (r.ok) return datos as T
+      const deLaClave = (r.status === 401 || r.status === 403) && (datos as { code?: string } | null)?.code !== '42501'
+      if (deLaClave && k < claves.length - 1) {
+        k++
+        continue
+      }
+      throw new Error(explicarFallo(que, r.status, datos))
+    }
+  }
+  const lista = <T,>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : [])
+
+  // Claves de las notificaciones: de los secrets, o de la base de datos (y si no hay, se crean una sola vez)
+  let vapidClaves = { publica: env('VAPID_PUBLIC_KEY') ?? '', privada: env('VAPID_PRIVATE_KEY') ?? '' }
+  if (!vapidClaves.publica || !vapidClaves.privada) {
+    let [guardadas] = lista<{ publica: string | null; privada: string | null }>(await base('Leer las claves de las notificaciones', '/rest/v1/rpc/claves_push', 'POST', {}))
+    if (!guardadas?.publica || !guardadas.privada) {
+      const nuevas = await nuevasClaves()
+      await base('Guardar las claves de las notificaciones', '/rest/v1/rpc/guardar_claves_push', 'POST', { p_publica: nuevas.publica, p_privada: nuevas.privada })
+      ;[guardadas] = lista(await base('Leer las claves de las notificaciones', '/rest/v1/rpc/claves_push', 'POST', {})) // por si otra llamada las creó al mismo tiempo
+    }
+    if (!guardadas?.publica || !guardadas.privada) throw new Error('No se pudieron crear las claves de las notificaciones.')
+    vapidClaves = { publica: guardadas.publica, privada: guardadas.privada }
+  }
+  const vapid: Vapid = { ...vapidClaves, sujeto: env('VAPID_SUBJECT') || pedido.headers.get('origin') || 'mailto:rincon@example.org' }
 
   // La app pide la clave pública para activar las notificaciones en un celular
   const pedidoJson = (await pedido.json().catch(() => ({}))) as { accion?: string; espera?: number }
   if (pedidoJson?.accion === 'clave') return json({ publica: vapid.publica })
 
+  const borrarCelular = async (c: Celular) => {
+    try {
+      await base('Borrar un celular viejo', `/rest/v1/suscripciones?endpoint=eq.${encodeURIComponent(c.endpoint)}`, 'DELETE')
+    } catch (error) {
+      console.error(error)
+    }
+  }
+
   // Notificación de prueba a los celulares de quien la pide (desde Ajustes), con lo que respondió cada servicio
   if (pedidoJson?.accion === 'probar') {
     const token = (pedido.headers.get('authorization') ?? '').replace(/^Bearer /i, '')
-    const u = await fetch(`${url}/auth/v1/user`, { headers: { apikey: secreta, Authorization: `Bearer ${token}` } })
-    const usuario = u.ok ? ((await u.json()) as { id?: string }) : null
+    let usuario: { id?: string } | null = null
+    for (const c of [claves[k], ...claves.filter((_, i) => i !== k)]) {
+      const u = await fetch(`${url}/auth/v1/user`, { headers: { apikey: c.valor, Authorization: `Bearer ${token}` } })
+      if (u.ok) {
+        usuario = (await u.json().catch(() => null)) as { id?: string } | null
+        break
+      }
+      if (u.status !== 401 && u.status !== 403) break
+    }
     if (!usuario?.id) return json({ error: 'Entrá a la app para probar las notificaciones.' }, 401)
-    const m = await fetch(`${url}/rest/v1/miembros?select=rol&user_id=eq.${usuario.id}`, { headers: cabeceras })
-    const [miembro] = ((await m.json()) ?? []) as { rol: string }[]
+    const [miembro] = lista<{ rol: string }>(await base('Buscar tu cuenta', `/rest/v1/miembros?select=rol&user_id=eq.${usuario.id}`))
     if (!miembro) return json({ error: 'Esta cuenta no es del rincón.' }, 403)
-    const s = await fetch(`${url}/rest/v1/suscripciones?select=endpoint,p256dh,auth,rol&rol=eq.${miembro.rol}`, { headers: cabeceras })
-    const celulares = (await s.json()) as Celular[]
-    if (!s.ok) return json({ error: celulares }, 500)
+    const celulares = lista<Celular>(await base('Buscar tus celulares', `/rest/v1/suscripciones?select=endpoint,p256dh,auth,rol&rol=eq.${miembro.rol}`))
     // Unos segundos para que dé tiempo a salir de la app y ver si llega de verdad
     const espera = Math.min(Math.max(Number(pedidoJson.espera) || 0, 0), 20)
     if (espera) await new Promise((listo) => setTimeout(listo, espera * 1000))
@@ -164,9 +216,7 @@ export async function manejar(pedido: Request, env: (k: string) => string | unde
       try {
         const res = await enviarPush(c, JSON.stringify({ id: 'prueba', titulo: '🔔 Notificación de prueba', cuerpo: 'Si ves esto, las notificaciones andan 💕', ruta: '/ajustes' }), vapid)
         const detalle = res.ok ? '' : (await res.text()).slice(0, 300)
-        if (res.status === 404 || res.status === 410) {
-          await fetch(`${url}/rest/v1/suscripciones?endpoint=eq.${encodeURIComponent(c.endpoint)}`, { method: 'DELETE', headers: cabeceras })
-        }
+        if (res.status === 404 || res.status === 410) await borrarCelular(c)
         resultados.push({ servicio: new URL(c.endpoint).host, estado: res.status, detalle })
       } catch (error) {
         resultados.push({ servicio: new URL(c.endpoint).host, estado: 0, detalle: String(error) })
@@ -175,15 +225,10 @@ export async function manejar(pedido: Request, env: (k: string) => string | unde
     return json({ resultados })
   }
 
-  const r = await fetch(`${url}/rest/v1/rpc/tomar_avisos_pendientes`, { method: 'POST', headers: cabeceras, body: '{}' })
-  const avisos = (await r.json()) as { id: string; para: string; titulo: string; cuerpo: string; ruta: string }[]
-  if (!r.ok) return json({ error: avisos }, 500)
+  // Primero los celulares: si no se pueden leer, los avisos quedan pendientes para el próximo intento
+  const celulares = lista<Celular>(await base('Buscar los celulares', '/rest/v1/suscripciones?select=endpoint,p256dh,auth,rol'))
+  const avisos = lista<Aviso>(await base('Tomar los avisos nuevos', '/rest/v1/rpc/tomar_avisos_pendientes', 'POST', {}))
   if (!avisos.length) return json({ enviados: 0 })
-
-  const para = [...new Set(avisos.map((a) => a.para))]
-  const s = await fetch(`${url}/rest/v1/suscripciones?select=endpoint,p256dh,auth,rol&rol=in.(${para.join(',')})`, { headers: cabeceras })
-  const celulares = (await s.json()) as Celular[]
-  if (!s.ok) return json({ error: celulares }, 500)
 
   let enviados = 0
   const fallidos: { servicio: string; estado: number; detalle: string }[] = []
@@ -192,8 +237,7 @@ export async function manejar(pedido: Request, env: (k: string) => string | unde
       try {
         const res = await enviarPush(c, JSON.stringify({ id: a.id, titulo: a.titulo, cuerpo: a.cuerpo, ruta: a.ruta }), vapid)
         if (res.status === 404 || res.status === 410) {
-          // Ese celular ya no existe o desactivó las notificaciones
-          await fetch(`${url}/rest/v1/suscripciones?endpoint=eq.${encodeURIComponent(c.endpoint)}`, { method: 'DELETE', headers: cabeceras })
+          await borrarCelular(c) // Ese celular ya no existe o desactivó las notificaciones
         } else if (res.ok) {
           enviados++
         } else {
