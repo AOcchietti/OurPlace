@@ -268,7 +268,7 @@ function BorrarPartidasGuardadas() {
   const [listo, setListo] = useState('')
   function borrar() {
     if (!confirm('¿Borrar las partidas guardadas en este celular? (las de "En este celu" y "Contra la compu")')) return
-    const claves = Object.keys(localStorage).filter((k) => /^rincon\.(mesa|memory|tuti)\./.test(k) || k === 'rincon.preguntas-vistas')
+    const claves = Object.keys(localStorage).filter((k) => /^rincon\.(mesa|memory|tuti|preferis|conoces)\./.test(k) || k === 'rincon.preguntas-vistas')
     claves.forEach((k) => localStorage.removeItem(k))
     setListo(claves.length ? 'Listo, quedó limpio.' : 'No había nada guardado.')
   }

@@ -31,7 +31,7 @@ Para instalarla de verdad hay que publicarla (Vercel).
    carpeta `supabase/`: `esquema.sql`, `fotos.sql`, `cartas-y-records.sql`, `perfiles.sql`,
    `registro.sql`, `planes-juegos-y-avisos.sql`, `juegos-y-pregunta-del-dia.sql`,
    `podio-memory-y-tutifruti.sql`, `albumes-ajustes-y-audios.sql`, `chat.sql`,
-   `chat-fotos-y-audios.sql` y `v2-los-dos-crean.sql`.
+   `chat-fotos-y-audios.sql`, `v2-los-dos-crean.sql` y `v2-juegos-nuevos.sql`.
 3. Opcional, pero recomendado: para que solo ella pueda crear la segunda cuenta, ejecutá
    esto con su mail entre las comillas:
 
@@ -57,12 +57,16 @@ misma base de datos**, así que lo que pruebes en la vista previa lo ve ella tam
 - **Los dos crean**: ella también puede preparar regalos y escribir cartas para vos. Regalos y
   Cartas tienen dos pestañas: *Para vos* y *Los que preparaste*. Lo de adentro de un regalo lo
   ve solo quien lo preparó hasta que el otro lo abre. El cartel del contador lo cambian los dos.
+- **Juegos nuevos**: ¿Cuánto me conocés? (suma al podio), ¿Qué preferís? (10 dilemas, de comunes a
+  muy MUY locos; no tiene ganador) y Ahorcado con una flor que se deshoja (también contra la compu).
+  Las preguntas, dilemas y palabras están en `src/juegos/contenidos.ts`.
 - **Cámara en el chat**: botón para sacar una foto en el momento (se esconde mientras escribís).
 - **Novedades**: la primera vez, en el inicio sale un cartelito contando lo nuevo.
 
-Para que funcione hay que correr `supabase/v2-los-dos-crean.sql` una vez en el SQL Editor.
-Se puede correr ya: con la versión 1 todo sigue andando igual, y lo que ya existe queda como
-preparado por vos. Al final muestra `listo = true`.
+Para que funcione hay que correr una vez en el SQL Editor, en este orden,
+`supabase/v2-los-dos-crean.sql` y `supabase/v2-juegos-nuevos.sql`. Se pueden correr ya: con la
+versión 1 todo sigue andando igual, y lo que ya existe queda como preparado por vos. Cada uno
+muestra `listo = true` al final.
 
 ## Limpieza automática
 `supabase/limpieza-automatica.sql` (correlo una vez) programa una limpieza para todas las
@@ -144,7 +148,8 @@ El plan gratis pausa el proyecto después de una semana sin uso; se reactiva des
   editable y ajustes, y chat privado con fotos (quedan en la galería, también sacadas en el
   momento), audios y notificaciones. Desde la versión 2 los dos preparan regalos y cartas.
 - Juegos (con podio y estadísticas): tutifruti, memory (contra reloj a distancia o con
-  marcadores en un celu), 4 en raya, hundir la flota y ajedrez (con reloj y contra la compu).
+  marcadores en un celu), 4 en raya, hundir la flota, ajedrez (con reloj y contra la compu),
+  ahorcado y ¿Cuánto me conocés?. Y ¿Qué preferís?, que se juega sin ganador.
   Las partidas en un mismo celular también suman al podio; las anuladas y las de la compu no.
 - Con Supabase: registro (máximo dos cuentas), login, datos compartidos y avisos
   automáticos. Las notificaciones al celular necesitan los pasos de arriba.

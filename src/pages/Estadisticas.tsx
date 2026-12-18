@@ -2,7 +2,7 @@ import { Pantalla } from '../components/Pantalla'
 import { Podio } from '../components/Podio'
 import { useLista } from '../lib/datos'
 import { tarjeta } from '../lib/estilos'
-import { contar, JUEGOS, lider, type Cuenta } from '../lib/podio'
+import { contar, cuentaEnPodio, JUEGOS, lider, type Cuenta } from '../lib/podio'
 import type { Rol } from '../lib/tipos'
 import { usePerfiles } from '../lib/perfiles'
 
@@ -23,7 +23,7 @@ export function Estadisticas() {
   const perfiles = usePerfiles()
   const nombre = (r: Rol) => perfiles.lista.find((p) => p.rol === r)?.nombre ?? (r === 'autor' ? 'Jugador 1' : 'Jugador 2')
   const { total, porJuego, partidas, racha } = contar(podio.lista)
-  const juntos = podio.lista.filter((g) => g.juntos).length
+  const juntos = podio.lista.filter((g) => g.juntos && cuentaEnPodio(g)).length
 
   return (
     <Pantalla volver={{ a: '/juegos', texto: 'Juegos' }} antetitulo="Quién manda acá" titulo="El podio">

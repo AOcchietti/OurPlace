@@ -46,5 +46,36 @@ export type DefJuego<E> = {
   texto?: (estado: E, yo: Rol, modo: Modo, nombre: (r: Rol) => string) => string | undefined // reemplaza "Te toca"
   // Juegos donde cada uno juega su parte: con todo cargado, quién ganó (lo calcula cualquiera de los dos celulares)
   resolver?: (estado: E) => Resultado | undefined
+  // Juegos sin ganador (¿Qué preferís?): no suman al podio, no hay "Rendirme" y el final lo cuenta "final"
+  cooperativo?: boolean
+  // Reemplaza "¡Ganaste!", "Empate", etc. cuando la partida terminó
+  final?: (estado: E, ganador: Resultado, yo: Rol, modo: Modo, nombre: (r: Rol) => string) => string | undefined
   Tablero: ComponentType<PropsTablero<E>>
+}
+
+// "cuantos" números distintos al azar entre 0 y total-1 (para elegir preguntas)
+export function alAzarVarios(total: number, cuantos: number): number[] {
+  const l = Array.from({ length: total }, (_, i) => i)
+  for (let i = l.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[l[i], l[j]] = [l[j], l[i]]
+  }
+  return l.slice(0, cuantos)
+}
+
+// Lo que vas respondiendo en este celular, para poder salir y seguir después
+export function leerAvance<T>(clave: string): T | null {
+  try {
+    return JSON.parse(localStorage.getItem(clave) ?? 'null') as T | null
+  } catch {
+    return null
+  }
+}
+export function guardarAvance(clave: string, valor: unknown) {
+  try {
+    if (valor === null) localStorage.removeItem(clave)
+    else localStorage.setItem(clave, JSON.stringify(valor))
+  } catch {
+    // sin almacenamiento: se sigue igual mientras la pantalla esté abierta
+  }
 }

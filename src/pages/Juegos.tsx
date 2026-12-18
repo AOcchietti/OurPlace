@@ -1,4 +1,4 @@
-import { IconAbc, IconCards, IconChartPie, IconChess, IconChevronRight, IconCircles, IconSailboat } from '@tabler/icons-react'
+import { IconAbc, IconArrowsSplit, IconCards, IconChartPie, IconChess, IconChevronRight, IconCircles, IconFlower, IconHeartQuestion, IconSailboat } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
 import { Fila } from '../components/Fila'
 import { Pantalla } from '../components/Pantalla'
@@ -11,6 +11,9 @@ import { teToca } from '../juegos/pendiente'
 import { usePerfiles } from '../lib/perfiles'
 
 const juegos = [
+  { ruta: 'conoces', titulo: '¿Cuánto me conocés?', detalle: 'A ver quién conoce más al otro', Icono: IconHeartQuestion, color: 'bg-rosa-claro text-rosa', nuevo: true },
+  { ruta: 'preferis', titulo: '¿Qué preferís?', detalle: 'Elijan y vean en cuántas coinciden', Icono: IconArrowsSplit, color: 'bg-salvia-claro text-salvia', nuevo: true },
+  { ruta: 'ahorcado', titulo: 'Ahorcado', detalle: 'Adiviná antes de que la flor se deshoje', Icono: IconFlower, color: 'bg-rosa-claro text-rosa', nuevo: true },
   { ruta: 'tutifruti', titulo: 'Tutifruti', detalle: 'Una letra, siete casilleros', Icono: IconAbc, color: 'bg-salvia-claro text-salvia' },
   { ruta: 'memory', titulo: 'Memory', detalle: 'Contra reloj o juntos en un celu', Icono: IconCards, color: 'bg-rosa-claro text-rosa' },
   { ruta: 'cuatro', titulo: '4 en raya', detalle: 'Cuatro seguidas y ganás', Icono: IconCircles, color: 'bg-salvia-claro text-salvia' },
@@ -41,7 +44,7 @@ export function Juegos() {
         {!podio.cargando && <Podio cuenta={total} perfiles={perfiles.lista} alto={90} />}
         {!podio.cargando && !podio.lista.length && <p className="text-center text-xs text-suave">Todavía no hay partidas terminadas. ¡A jugar!</p>}
       </Link>
-      {juegos.map(({ ruta, titulo, detalle, Icono, color }) => (
+      {juegos.map(({ ruta, titulo, detalle, Icono, color, ...j }) => (
         <Link key={ruta} to={`/juegos/${ruta}`}>
           <Fila
             icono={<Icono size={20} />}
@@ -51,6 +54,8 @@ export function Juegos() {
             extra={
               pendiente(ruta) ? (
                 <span className="rounded-full bg-rosa px-2.5 py-1 text-xs text-white">Te toca</span>
+              ) : 'nuevo' in j ? (
+                <span className="rounded-full bg-dorado/25 px-2.5 py-1 text-xs text-tinta">Nuevo</span>
               ) : (
                 <IconChevronRight size={18} className="text-suave" aria-hidden />
               )

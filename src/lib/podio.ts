@@ -8,12 +8,19 @@ export const JUEGOS: { juego: JuegoTurnos; nombre: string; titulo: string }[] = 
   { juego: 'ajedrez', nombre: 'Ajedrez', titulo: 'Cerebro del ajedrez' },
   { juego: 'memory', nombre: 'Memory', titulo: 'Memoria de elefante' },
   { juego: 'tutifruti', nombre: 'Tutifruti', titulo: 'Diccionario andante' },
+  { juego: 'ahorcado', nombre: 'Ahorcado', titulo: 'Adivina hasta lo imposible' },
+  { juego: 'conoces', nombre: '¿Cuánto me conocés?', titulo: 'Lee la mente del otro' },
 ]
+// Todos los juegos con partidas (para "partida abierta" en el inicio). ¿Qué preferís? no tiene ganador: no va al podio
+export const TODOS_LOS_JUEGOS: { juego: JuegoTurnos; nombre: string }[] = [...JUEGOS, { juego: 'preferis', nombre: '¿Qué preferís?' }]
+const EN_PODIO = new Set<string>(JUEGOS.map((j) => j.juego))
+export const cuentaEnPodio = (g: Ganada) => EN_PODIO.has(g.juego)
 
 export type Cuenta = { autor: number; pareja: number; empate: number }
 const cero = (): Cuenta => ({ autor: 0, pareja: 0, empate: 0 })
 
-export function contar(lista: Ganada[]) {
+export function contar(todas: Ganada[]) {
+  const lista = todas.filter(cuentaEnPodio)
   const total = cero()
   const porJuego = Object.fromEntries(JUEGOS.map((j) => [j.juego, cero()])) as Record<JuegoTurnos, Cuenta>
   for (const g of lista) {

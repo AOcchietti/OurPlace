@@ -7,6 +7,7 @@ type Datos = {
   tiempos?: Record<string, unknown>
   respuestas?: Record<string, unknown>
   correcciones?: Record<string, unknown>
+  elecciones?: Record<string, unknown>
 }
 
 export function teToca(p: Partida, rol: Rol): boolean {
@@ -17,6 +18,10 @@ export function teToca(p: Partida, rol: Rol): boolean {
       return e.fase === 'colocando' ? !e.flotas?.[rol] : p.turno === rol
     case 'memory':
       return !e.tiempos?.[rol]
+    case 'preferis':
+      return !e.elecciones?.[rol]
+    case 'conoces':
+      return !e.respuestas?.[rol]
     case 'tutifruti':
       if (!e.respuestas?.[rol]) return true
       return !!e.respuestas.autor && !!e.respuestas.pareja && !e.correcciones?.[rol]

@@ -93,6 +93,9 @@ body {
   to { opacity: 1; }
 }
 .fundido { animation: fundido 1.8s ease both; }
+/* Ahorcado: el pétalo que se cae */
+@keyframes petalo-cae { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(14px, 120px) rotate(70deg); opacity: 0; } }
+.petalo-cae { animation: petalo-cae 1.2s ease-in both; transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: no-preference) {
   .paneo { animation: paneo 14s ease-in-out infinite alternate; }
   .paneo.fundido { animation: fundido 1.8s ease both, paneo 14s ease-in-out infinite alternate; }

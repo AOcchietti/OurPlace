@@ -45,14 +45,18 @@ export function Novedades({ rol, nombreSuyo }: { rol: Rol; nombreSuyo: string })
             ? `Ahora vos también podés prepararle regalos y escribirle cartas a ${nombreSuyo}. Sin código fuente, sin café, sin bugs.`
             : `${nombreSuyo} ahora también te puede preparar regalos y escribir cartas: te aparecen en «Para vos».`}
         </li>
-        <li>El cartel del contador lo pueden cambiar los dos, desde Ajustes.</li>
+        <li>
+          Tres juegos nuevos: <b className="font-normal text-tinta">¿Cuánto me conocés?</b>, <b className="font-normal text-tinta">¿Qué preferís?</b> (con
+          dilemas desde normales hasta muy MUY locos) y <b className="font-normal text-tinta">Ahorcado</b>.
+        </li>
         <li>En el chat ya se puede sacar una foto en el momento.</li>
+        <li>El cartel del contador lo pueden cambiar los dos, desde Ajustes.</li>
       </ul>
       <div className="mt-1 flex gap-2">
         <Link to={ella ? '/regalos?preparar=1' : '/regalos'} onClick={cerrar} className={`${boton} flex-1 text-center`}>
           {ella ? 'Preparar un regalo' : 'Ver regalos'}
         </Link>
-        <button type="button" onClick={cerrar} className={botonSuave}>Entendido</button>
+        <Link to="/juegos" onClick={cerrar} className={`${botonSuave} flex items-center`}>Juegos nuevos</Link>
       </div>
     </section>
   )

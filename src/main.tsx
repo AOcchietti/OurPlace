@@ -51,6 +51,9 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/juegos/cuatro" element={<Suspense fallback={null}><PaginaJuego cual="cuatro" /></Suspense>} />
             <Route path="/juegos/flota" element={<Suspense fallback={null}><PaginaJuego cual="flota" /></Suspense>} />
             <Route path="/juegos/ajedrez" element={<Suspense fallback={null}><PaginaJuego cual="ajedrez" /></Suspense>} />
+            <Route path="/juegos/ahorcado" element={<Suspense fallback={null}><PaginaJuego cual="ahorcado" /></Suspense>} />
+            <Route path="/juegos/preferis" element={<Suspense fallback={null}><PaginaJuego cual="preferis" /></Suspense>} />
+            <Route path="/juegos/conoces" element={<Suspense fallback={null}><PaginaJuego cual="conoces" /></Suspense>} />
             <Route path="/cartas" element={<Cartas />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/avisos" element={<Avisos />} />

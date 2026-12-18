@@ -80,7 +80,7 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
       await partidas.hacer(() => datos.terminarPartida(enCurso.id, otro(rol), { ...(enCurso.estado as object), fin: 'abandono' }))
   }
   async function anular() {
-    if (enCurso && confirm('¿Anular la partida? Queda sin ganador y no cuenta para el podio.'))
+    if (enCurso && confirm(def.cooperativo ? '¿Dejar esta ronda sin terminar?' : '¿Anular la partida? Queda sin ganador y no cuenta para el podio.'))
       await partidas.hacer(() => datos.terminarPartida(enCurso.id, 'anulada'))
   }
 
@@ -104,7 +104,7 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
     setLocales((l) => ({ ...l, [modo]: j }))
     guardarLocal(def.juego, modo, j)
     // Al terminar en un mismo celular se anota quién ganó, para el podio
-    if (modo === 'mismo' && j?.ganador && j.ganador !== 'anulada' && !antes?.ganador) {
+    if (modo === 'mismo' && !def.cooperativo && j?.ganador && j.ganador !== 'anulada' && !antes?.ganador) {
       const g = j.ganador === 'empate' ? 'empate' : real(j.ganador)
       datos.guardarResultado(def.juego, g, rol).catch(() => setAviso('No se pudo anotar el resultado en el podio.'))
     }
@@ -116,7 +116,7 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
   }
   function jugarLocal(j: Jugada<E>) {
     ponerLocal(j)
-    if (j.ganador && j.ganador !== 'empate' && j.ganador !== 'anulada' && (!compu || j.ganador === 'autor')) festejar('confeti')
+    if (!def.cooperativo && j.ganador && j.ganador !== 'empate' && j.ganador !== 'anulada' && (!compu || j.ganador === 'autor')) festejar('confeti')
   }
 
   // La compu piensa (puede tardar un poco: el ajedrez usa un motor de verdad)
@@ -185,10 +185,10 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
   let estadoTexto = ''
   if (partida?.ganador) {
     const g = partida.ganador
-    estadoTexto = g === 'anulada' ? 'Partida anulada: no cuenta'
+    estadoTexto = (g !== 'anulada' && def.final?.(partida.estado, g, yo, modo, nombre)) || (g === 'anulada' ? 'Partida anulada: no cuenta'
       : g === 'empate' ? 'Empate'
       : distancia ? (g === rol ? '¡Ganaste! 🏆' : `Ganó ${nombreSuyo}`)
-      : compu ? (g === 'autor' ? '¡Le ganaste a la compu! 🏆' : 'Ganó la compu. ¿Otra?') : `¡Ganó ${nombre(g)}! 🏆`
+      : compu ? (g === 'autor' ? '¡Le ganaste a la compu! 🏆' : 'Ganó la compu. ¿Otra?') : `¡Ganó ${nombre(g)}! 🏆`)
   } else if (partida) {
     estadoTexto = def.texto?.(partida.estado, yo, modo, nombre) ?? (
       distancia ? (partida.turno === rol ? 'Te toca' : `Le toca a ${nombreSuyo}`)
@@ -232,7 +232,7 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
           {partida && (
             <div className="flex items-baseline justify-between gap-2">
               <p aria-live="polite" className="font-titulo text-xl">{estadoTexto}</p>
-              {distancia && hayGanadas && (
+              {distancia && hayGanadas && !def.cooperativo && (
                 <p className="shrink-0 text-xs text-suave">Vos {ganadas(rol)} · {nombreSuyo} {ganadas(otro(rol))}</p>
               )}
             </div>
@@ -244,12 +244,12 @@ export function Mesa<E>({ def }: { def: DefJuego<E> }) {
           {distancia ? (
             enCurso ? (
               <div className="flex gap-2">
-                <button className={`${botonSuave} flex-1`} onClick={rendirse}>Rendirme</button>
-                <button className={`${botonSuave} flex-1`} onClick={anular}>Anular (no cuenta)</button>
+                {!def.cooperativo && <button className={`${botonSuave} flex-1`} onClick={rendirse}>Rendirme</button>}
+                <button className={`${botonSuave} flex-1`} onClick={anular}>{def.cooperativo ? 'Dejar esta ronda' : 'Anular (no cuenta)'}</button>
               </div>
             ) : (
               <button className={boton} onClick={() => (Preparar ? setPreparando(true) : def.inicial && crear(def.inicial(rol, 'distancia')))} disabled={partidas.cargando}>
-                {actual ? 'Revancha' : `Desafiar a ${nombreSuyo}`}
+                {def.cooperativo ? (actual ? 'Otra ronda' : `Jugar con ${nombreSuyo}`) : actual ? 'Revancha' : `Desafiar a ${nombreSuyo}`}
               </button>
             )
           ) : (

@@ -14,7 +14,7 @@ import { resumen, useChatSinLeer } from '../lib/chat'
 import { revisarPush } from '../lib/push'
 import { ordenarEventos, useLista } from '../lib/datos'
 import { aTexto, fechaLarga } from '../lib/fechas'
-import { JUEGOS } from '../lib/podio'
+import { TODOS_LOS_JUEGOS } from '../lib/podio'
 import { useSesion } from '../lib/sesion'
 import { supabase } from '../lib/supabase'
 import { usePerfiles } from '../lib/perfiles'
@@ -53,7 +53,7 @@ export function Inicio() {
   const esperando = regalos.lista.filter((r) => r.de === rol && !r.abierto).length
   const cerrados = paraAbrir || esperando
   // Una partida abierta por juego (la más nueva)
-  const abiertas = JUEGOS.flatMap(({ juego, nombre }) => {
+  const abiertas = TODOS_LOS_JUEGOS.flatMap(({ juego, nombre }) => {
     const p = partidas.lista.find((q) => q.juego === juego)
     return p && !p.ganador ? [{ p, nombre }] : []
   })

@@ -18,7 +18,7 @@ export type RegaloNuevo = Pick<Regalo, 'nivel' | 'titulo' | 'metodo' | 'fecha' |
 export type Rol = 'autor' | 'pareja'
 export type Tabla = 'eventos' | 'planes' | 'regalos' | 'fotos' | 'cartas' | 'records' | 'perfiles' | 'valoraciones' | 'partidas' | 'avisos' | 'preguntas' | 'podio' | 'albumes' | 'configuracion' | 'mensajes' | 'lecturas'
 export type Valoracion = { eventoId: string; rol: Rol; estrellas: number; comentario: string }
-export type JuegoTurnos = 'ajedrez' | 'cuatro' | 'flota' | 'memory' | 'tutifruti'
+export type JuegoTurnos = 'ajedrez' | 'cuatro' | 'flota' | 'memory' | 'tutifruti' | 'ahorcado' | 'preferis' | 'conoces'
 // "anulada": se dejó sin terminar a propósito y no cuenta para el podio
 export type Resultado = Rol | 'empate' | 'anulada'
 // Una partida terminada, para el podio: a distancia (partidas) o en un mismo celular (resultados)
